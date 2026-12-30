@@ -1,0 +1,4808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <meta name="apple-mobile-web-app-title" content="Life Tracker" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Life Tracker</title>
+  <style>
+
+ :root {
+ --bg: #f4f7f6;
+ --surface: #ffffff;
+ --surface-alt: #f0f5f4;
+ --input-bg: #ffffff;
+ --notes-bg: #f8fafc;
+ --nav-bg: rgba(255, 255, 255, 0.96);
+ --border: #dce5e3;
+ --text: #0f172a;
+ --muted: #64748b;
+ --notes-text: #475569;
+ --primary: #0f766e;
+ --primary-dark: #0d5e58;
+ --primary-soft: #ccfbf1;
+ --danger: #b91c1c;
+ --danger-soft: #fee2e2;
+ --warn: #b45309;
+ --warn-soft: #fef3c7;
+ --ok: #15803d;
+ --ok-soft: #dcfce7;
+ --neutral: #475569;
+ --neutral-soft: #e2e8f0;
+ --scheduled-bg: #EFF6FF;
+ --scheduled-text: #1D4ED8;
+ --snoozed-bg: #F1F5F9;
+ --snoozed-text: #475569;
+ --link-bg: #eff6ff;
+ --link-text: #1d4ed8;
+ --link-border: #bfdbfe;
+ --call-border: #bbf7d0;
+ --icon-btn-color: #0f172a;
+ --icon-btn-border: #cbd5e1;
+ --track-bg: #e2e8f0;
+ --pill-bg: #f1f5f9;
+ --pill-text: #1e293b;
+ --pill-border: #dce5e3;
+ --radius: 14px;
+ --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+ }
+
+ 
+
+ * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+ html, body {
+ margin: 0;
+ padding: 0;
+ background: var(--bg);
+ color: var(--text);
+ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+ font-size: 15px;
+ line-height: 1.4;
+ }
+
+ body {
+ padding-bottom: calc(82px + env(safe-area-inset-bottom));
+ }
+
+ /* Header */
+ .app-header {
+ position: sticky;
+ top: 0;
+ z-index: 20;
+ background: #0f766e;
+ color: #fff;
+ padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+ box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+ }
+
+ .header-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ max-width: 960px;
+ margin: 0 auto;
+ }
+
+ .brand {
+ display: flex;
+ flex-direction: column;
+ }
+
+ .brand h1 {
+ margin: 0;
+ font-size: 19px;
+ font-weight: 700;
+ letter-spacing: -0.02em;
+ }
+
+ .brand span {
+ font-size: 11px;
+ opacity: 0.85;
+ }
+
+ .header-greeting {
+ font-size: 11px;
+ font-weight: 600;
+ color: rgba(255, 255, 255, 0.9);
+ letter-spacing: 0.01em;
+ line-height: 1.2;
+ margin-bottom: 1px;
+ }
+
+ .header-actions {
+ display: flex;
+ gap: 8px;
+ align-items: center;
+ }
+
+ .icon-btn {
+ background: rgba(255, 255, 255, 0.16);
+ color: #fff;
+ border: 1px solid rgba(255, 255, 255, 0.25);
+ border-radius: 10px;
+ padding: 7px 11px;
+ font-size: 13px;
+ font-weight: 600;
+ cursor: pointer;
+ }
+
+ .icon-btn.primary-action {
+ background: #fff;
+ color: #0f766e;
+ border-color: #fff;
+ }
+
+ /* Main Container */
+ .container {
+ max-width: 960px;
+ margin: 0 auto;
+ padding: 14px 14px 20px;
+ }
+
+ /* Scorecard */
+ .scorecard-grid {
+ display: grid;
+ grid-template-columns: repeat(7, 1fr);
+ gap: 8px;
+ margin-bottom: 14px;
+ }
+
+ @media (max-width: 520px) {
+ .scorecard-grid {
+ grid-template-columns: repeat(4, minmax(0, 1fr));
+ gap: 6px;
+ }
+ .score-card .val { font-size: 18px !important; }
+ .score-card .lbl { font-size: 10px !important; }
+ }
+
+ .score-card {
+ background: var(--surface);
+ border: 1.5px solid var(--border);
+ border-radius: 12px;
+ padding: 9px 6px;
+ text-align: center;
+ cursor: pointer;
+ box-shadow: var(--shadow);
+ transition: transform 0.12s ease, border-color 0.12s ease;
+ }
+
+ .score-card:active { transform: scale(0.97); }
+ .score-card.active { border-color: var(--primary); background: var(--surface-alt); }
+ .score-card .val { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+ .score-card .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+ .score-card.overdue .val { color: var(--danger); }
+ .score-card.duesoon .val { color: var(--warn); }
+ .score-card.scheduled .val { color: var(--scheduled-text); }
+ .score-card.snoozed .val { color: var(--snoozed-text); }
+ .score-card.ok .val { color: var(--ok); }
+ .score-card.asneeded .val { color: var(--neutral); }
+ .score-card.total .val { color: var(--primary); }
+
+ /* Filters */
+ .filter-panel {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: var(--radius);
+ padding: 10px;
+ margin-bottom: 14px;
+ box-shadow: var(--shadow);
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+ }
+
+ .search-input, .filter-select {
+ width: 100%;
+ padding: 9px 11px;
+ border-radius: 10px;
+ border: 1px solid var(--border);
+ background: var(--input-bg);
+ font-size: 14px;
+ color: var(--text);
+ outline: none;
+ }
+
+ .search-input:focus, .filter-select:focus {
+ border-color: var(--primary);
+ }
+
+ .filter-row {
+ display: grid;
+ grid-template-columns: repeat(3, 1fr);
+ gap: 8px;
+ }
+
+ .filter-row.two-col {
+ grid-template-columns: repeat(2, 1fr);
+ }
+
+ .filter-row.four-col {
+ grid-template-columns: repeat(4, 1fr);
+ }
+
+ @media (max-width: 640px) {
+ .filter-row.four-col {
+ grid-template-columns: 1fr 1fr;
+ }
+ }
+
+ @media (max-width: 520px) {
+ .filter-row {
+ grid-template-columns: 1fr 1fr;
+ }
+ .filter-row .full-mobile {
+ grid-column: span 2;
+ }
+ }
+
+ /* Icon Filter Pills */
+ .cat-pills-bar {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+ align-items: center;
+ }
+
+ .cat-filter-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 5px;
+ padding: 5px 10px;
+ border-radius: 999px;
+ border: 1px solid var(--pill-border);
+ background: var(--pill-bg);
+ color: var(--pill-text);
+ font-size: 12px;
+ font-weight: 600;
+ font-family: inherit;
+ cursor: pointer;
+ transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+ }
+
+ .cat-filter-pill:active {
+ transform: scale(0.97);
+ }
+
+ .cat-filter-pill svg {
+ width: 21px;
+ height: 21px;
+ flex-shrink: 0;
+ }
+
+ .cat-filter-pill.active {
+ background: var(--cat-bg, var(--primary-soft));
+ color: var(--cat-color, var(--primary-dark));
+ border-color: var(--cat-color, var(--primary));
+ }
+
+ 
+
+ /* Next 30 Days (Up Next) Strip */
+ .upnext-strip {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-left: 4px solid #2563EB;
+ border-radius: var(--radius);
+ margin-bottom: 12px;
+ box-shadow: var(--shadow);
+ overflow: hidden;
+ }
+ .upnext-header {
+ width: 100%;
+ background: transparent;
+ border: none;
+ padding: 10px 13px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ cursor: pointer;
+ color: var(--text);
+ font-family: inherit;
+ text-align: left;
+ }
+ .upnext-header-left {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ font-size: 13.5px;
+ font-weight: 700;
+ }
+ .upnext-count {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ min-width: 22px;
+ height: 20px;
+ padding: 0 7px;
+ border-radius: 999px;
+ background: var(--scheduled-bg);
+ color: var(--scheduled-text);
+ font-size: 11px;
+ font-weight: 700;
+ font-variant-numeric: tabular-nums;
+ }
+ .upnext-chevron {
+ font-size: 12px;
+ color: var(--muted);
+ transition: transform 0.15s ease;
+ }
+ .upnext-strip.collapsed .upnext-chevron {
+ transform: rotate(-90deg);
+ }
+ .upnext-body {
+ border-top: 1px solid var(--border);
+ padding: 8px 12px 10px;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ }
+ .upnext-strip.collapsed .upnext-body {
+ display: none;
+ }
+ .upnext-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ padding: 6px 8px;
+ border-radius: 9px;
+ background: var(--surface-alt);
+ border: 1px solid var(--border);
+ font-size: 12.5px;
+ }
+ .upnext-row-main {
+ min-width: 0;
+ display: flex;
+ flex-direction: column;
+ }
+ .upnext-row-main strong {
+ color: var(--text);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+ .upnext-row-main span {
+ font-size: 11px;
+ color: var(--muted);
+ }
+ .upnext-row-date {
+ white-space: nowrap;
+ font-size: 11.5px;
+ font-weight: 700;
+ font-variant-numeric: tabular-nums;
+ flex-shrink: 0;
+ }
+
+ /* Quick Odometer Update Bar */
+ .odometer-strip {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 8px;
+ margin-bottom: 12px;
+ }
+ @media (max-width: 560px) {
+ .odometer-strip {
+ grid-template-columns: 1fr;
+ }
+ }
+ .odometer-card {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 12px;
+ padding: 9px 11px;
+ box-shadow: var(--shadow);
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ }
+ .odometer-meta {
+ min-width: 0;
+ }
+ .odometer-meta strong {
+ display: block;
+ font-size: 12.5px;
+ color: var(--text);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+ .odometer-meta span {
+ display: block;
+ font-size: 11px;
+ color: var(--muted);
+ }
+ .odometer-controls {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ flex-shrink: 0;
+ }
+ .odometer-controls input {
+ width: 96px;
+ padding: 6px 8px;
+ border-radius: 8px;
+ border: 1px solid var(--border);
+ background: var(--input-bg);
+ color: var(--text);
+ font-size: 13px;
+ font-variant-numeric: tabular-nums;
+ }
+ .odometer-controls .btn {
+ padding: 6px 10px;
+ font-size: 12px;
+ }
+ .badge.mileage-warn {
+ background: var(--warn-soft);
+ color: var(--warn);
+ }
+ .badge.mileage-overdue {
+ background: var(--danger-soft);
+ color: var(--danger);
+ }
+
+ /* Cards */
+ .card-list {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+ }
+
+ .card {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: var(--radius);
+ padding: 13px 14px;
+ box-shadow: var(--shadow);
+ }
+
+ .card.status-border-overdue { border-left: 4px solid #DC2626; }
+ .card.status-border-duesoon { border-left: 4px solid #D97706; }
+ .card.status-border-scheduled { border-left: 4px solid #2563EB; }
+ .card.status-border-snoozed { border-left: 4px solid #64748B; }
+ .card.status-border-ok { border-left: 4px solid #16A34A; }
+ .card.status-border-asneeded { border-left: 4px solid #9CA3AF; }
+
+ .card-top {
+ display: flex;
+ justify-content: space-between;
+ align-items: flex-start;
+ gap: 8px;
+ margin-bottom: 6px;
+ }
+
+ .card-title-wrap {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ min-width: 0;
+ flex: 1;
+ }
+
+ .cat-icon-badge {
+ width: 48px;
+ height: 48px;
+ border-radius: 14px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ flex-shrink: 0;
+ background: var(--cat-bg);
+ color: var(--cat-color);
+ }
+
+ .cat-icon-badge svg {
+ width: 27px;
+ height: 27px;
+ }
+
+ 
+
+ .card-title {
+ margin: 0;
+ font-size: 15.5px;
+ font-weight: 700;
+ color: var(--text);
+ min-width: 0;
+ word-break: break-word;
+ }
+
+ .badge {
+ display: inline-flex;
+ align-items: center;
+ border-radius: 999px;
+ padding: 3px 9px;
+ font-size: 11px;
+ font-weight: 700;
+ white-space: nowrap;
+ flex-shrink: 0;
+ }
+
+ .badge.overdue { background: var(--danger-soft); color: var(--danger); }
+ .badge.duesoon { background: var(--warn-soft); color: var(--warn); }
+ .badge.ok { background: var(--ok-soft); color: var(--ok); }
+ .badge.asneeded { background: var(--neutral-soft); color: var(--neutral); }
+ .badge.scheduled { background: var(--scheduled-bg); color: var(--scheduled-text); }
+ .badge.snoozed { background: var(--snoozed-bg); color: var(--snoozed-text); }
+ .badge.high { background: var(--danger-soft); color: var(--danger); }
+ .badge.medium { background: var(--warn-soft); color: var(--warn); }
+ .badge.low { background: var(--neutral-soft); color: var(--neutral); }
+
+ .meta-pills {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 5px;
+ margin-bottom: 8px;
+ }
+
+ .pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ background: var(--pill-bg);
+ color: var(--pill-text);
+ border: 1px solid var(--pill-border);
+ border-radius: 6px;
+ padding: 2px 7px;
+ font-size: 11.5px;
+ font-weight: 600;
+ font-variant-numeric: tabular-nums;
+ }
+
+ .pill.asset-pill {
+ background: var(--cat-bg);
+ color: var(--cat-color);
+ border-color: transparent;
+ }
+
+ .pill.asset-pill svg {
+ width: 14px;
+ height: 14px;
+ flex-shrink: 0;
+ }
+
+ 
+
+ /* Due-date progress bar */
+ .due-progress-row {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ margin-bottom: 8px;
+ }
+
+ .due-progress-track {
+ flex: 1;
+ height: 4px;
+ background: var(--track-bg);
+ border-radius: 999px;
+ overflow: hidden;
+ }
+
+ .due-progress-fill {
+ height: 100%;
+ border-radius: 999px;
+ }
+
+ .due-progress-label {
+ font-size: 11.5px;
+ font-weight: 600;
+ color: var(--muted);
+ white-space: nowrap;
+ font-variant-numeric: tabular-nums;
+ }
+
+ .detail-grid {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 4px 12px;
+ font-size: 12.5px;
+ color: var(--muted);
+ margin-bottom: 8px;
+ }
+
+ .detail-grid strong {
+ color: var(--text);
+ font-weight: 600;
+ font-variant-numeric: tabular-nums;
+ }
+
+ .notes {
+ font-size: 12.5px;
+ color: var(--notes-text);
+ background: var(--notes-bg);
+ border-left: 3px solid var(--border);
+ padding: 6px 9px;
+ border-radius: 0 6px 6px 0;
+ margin-bottom: 9px;
+ }
+
+ .card-actions {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 7px;
+ align-items: center;
+ margin-top: 6px;
+ }
+
+ .card-actions-right {
+ margin-left: auto;
+ display: inline-flex;
+ gap: 7px;
+ align-items: center;
+ }
+
+ .schedule-editor {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 7px;
+ align-items: center;
+ margin-top: 9px;
+ padding-top: 9px;
+ border-top: 1px solid var(--border);
+ }
+
+ .schedule-editor input[type="date"] {
+ flex: 1;
+ min-width: 145px;
+ padding: 7px 10px;
+ font-size: 13px;
+ }
+
+ .btn {
+ border: none;
+ border-radius: 10px;
+ padding: 8px 13px;
+ font-size: 13px;
+ font-weight: 700;
+ cursor: pointer;
+ display: inline-flex;
+ align-items: center;
+ gap: 5px;
+ text-decoration: none;
+ }
+
+ .btn:disabled {
+ opacity: 0.6;
+ cursor: not-allowed;
+ }
+
+ .btn-primary {
+ background: #0f766e;
+ color: #fff;
+ }
+
+ .btn-primary:active { background: #0d5e58; }
+
+ .btn-secondary {
+ background: var(--surface-alt);
+ color: var(--text);
+ border: 1px solid var(--border);
+ }
+
+ .btn-link {
+ background: var(--link-bg);
+ color: var(--link-text);
+ border: 1px solid var(--link-border);
+ font-size: 12px;
+ padding: 6px 10px;
+ }
+
+ .btn-call {
+ background: var(--ok-soft);
+ color: var(--ok);
+ border: 1px solid var(--call-border);
+ font-size: 12px;
+ padding: 6px 10px;
+ }
+
+ .btn-icon,
+ .btn-danger-icon {
+ background: var(--neutral-soft);
+ color: var(--icon-btn-color);
+ border: 1px solid var(--icon-btn-border);
+ padding: 7px 10px;
+ justify-content: center;
+ }
+
+ .btn-icon:disabled,
+ .btn-danger-icon:disabled {
+ opacity: 0.5;
+ cursor: not-allowed;
+ }
+
+ .project-status-select {
+ padding: 6px 9px;
+ border-radius: 8px;
+ border: 1px solid var(--border);
+ font-size: 12.5px;
+ font-weight: 600;
+ background: var(--input-bg);
+ color: var(--text);
+ }
+
+ /* Empty & Loading */
+ .empty-state {
+ text-align: center;
+ padding: 36px 20px;
+ color: var(--muted);
+ background: var(--surface);
+ border: 1px dashed var(--border);
+ border-radius: var(--radius);
+ }
+
+ /* Bottom Navigation */
+ .bottom-nav {
+ position: fixed;
+ bottom: 0;
+ left: 0;
+ right: 0;
+ z-index: 30;
+ background: var(--nav-bg);
+ backdrop-filter: blur(10px);
+ border-top: 1px solid var(--border);
+ display: grid;
+ grid-template-columns: repeat(5, 1fr);
+ padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+ }
+
+ .nav-btn {
+ background: none;
+ border: none;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 2px;
+ padding: 6px 4px;
+ font-size: 11px;
+ font-weight: 600;
+ color: var(--muted);
+ cursor: pointer;
+ border-radius: 10px;
+ }
+
+ .nav-btn .ico { font-size: 18px; line-height: 1; }
+ .nav-btn.active { color: var(--primary); background: var(--surface-alt); }
+
+ /* Modals */
+ .modal-backdrop {
+ position: fixed;
+ inset: 0;
+ z-index: 50;
+ background: rgba(15, 23, 42, 0.6);
+ display: none;
+ align-items: flex-end;
+ justify-content: center;
+ padding: 0;
+ }
+
+ @media (min-width: 600px) {
+ .modal-backdrop { align-items: center; padding: 16px; }
+ .modal-sheet { border-radius: 18px !important; }
+ }
+
+ .modal-backdrop.open { display: flex; }
+
+ .modal-sheet {
+ background: var(--surface);
+ color: var(--text);
+ width: 100%;
+ max-width: 520px;
+ max-height: 92vh;
+ overflow-y: auto;
+ border-radius: 18px 18px 0 0;
+ padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+ box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.25);
+ }
+
+ .modal-header {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ margin-bottom: 10px;
+ }
+
+ .modal-header h2 {
+ margin: 0;
+ font-size: 17px;
+ font-weight: 700;
+ }
+
+ .close-btn {
+ background: var(--surface-alt);
+ border: none;
+ border-radius: 999px;
+ width: 30px;
+ height: 30px;
+ font-size: 18px;
+ line-height: 1;
+ color: var(--text);
+ cursor: pointer;
+ }
+
+ .form-group {
+ margin-bottom: 8px;
+ }
+
+ .form-group label {
+ display: block;
+ font-size: 11.5px;
+ font-weight: 700;
+ color: var(--muted);
+ margin-bottom: 3px;
+ }
+
+ .form-control {
+ width: 100%;
+ padding: 7px 10px;
+ border-radius: 9px;
+ border: 1px solid var(--border);
+ font-size: 13.5px;
+ color: var(--text);
+ background: var(--input-bg);
+ font-family: inherit;
+ }
+
+ .form-row {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 8px;
+ }
+
+ textarea.form-control { min-height: 52px; resize: vertical; }
+
+ .modal-footer {
+ display: flex;
+ gap: 8px;
+ margin-top: 10px;
+ }
+
+ .modal-footer .btn { flex: 1; justify-content: center; padding: 11px; font-size: 14px; }
+
+ /* Toast */
+ .toast {
+ position: fixed;
+ top: calc(14px + env(safe-area-inset-top));
+ left: 50%;
+ transform: translateX(-50%);
+ z-index: 80;
+ background: #0f172a;
+ color: #fff;
+ padding: 9px 16px;
+ border-radius: 999px;
+ font-size: 13px;
+ font-weight: 600;
+ box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+ display: none;
+ }
+
+ .toast.error { background: #b91c1c; }
+ .toast.show { display: block; }
+
+ /* Floating Chat Button & Drawer */
+ .chat-fab {
+ position: fixed;
+ right: 16px;
+ bottom: calc(74px + env(safe-area-inset-bottom));
+ z-index: 40;
+ width: 54px;
+ height: 54px;
+ border-radius: 999px;
+ border: none;
+ background: #0f766e;
+ color: #fff;
+ box-shadow: 0 6px 18px rgba(15, 118, 110, 0.35);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ cursor: pointer;
+ transition: transform 0.15s ease, background 0.15s ease;
+ }
+
+ .chat-fab:hover { background: #0d5e58; }
+ .chat-fab:active { transform: scale(0.95); }
+
+ .chat-drawer {
+ position: fixed;
+ right: 16px;
+ bottom: calc(74px + env(safe-area-inset-bottom));
+ z-index: 45;
+ width: min(410px, calc(100vw - 24px));
+ height: min(560px, 74vh);
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 18px;
+ box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+ display: flex;
+ flex-direction: column;
+ overflow: hidden;
+ opacity: 0;
+ pointer-events: none;
+ transform: translateY(18px) scale(0.98);
+ transition: opacity 0.2s ease, transform 0.2s ease;
+ }
+
+ .chat-drawer.open {
+ opacity: 1;
+ pointer-events: auto;
+ transform: translateY(0) scale(1);
+ }
+
+ .chat-header {
+ background: #0f766e;
+ color: #fff;
+ padding: 12px 14px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ }
+
+ .chat-header-title {
+ display: flex;
+ flex-direction: column;
+ }
+
+ .chat-header-title strong {
+ font-size: 14.5px;
+ font-weight: 700;
+ }
+
+ .chat-header-title span {
+ font-size: 11px;
+ opacity: 0.85;
+ }
+
+ .chat-header-close {
+ background: rgba(255, 255, 255, 0.18);
+ color: #fff;
+ border: none;
+ border-radius: 999px;
+ width: 28px;
+ height: 28px;
+ font-size: 17px;
+ line-height: 1;
+ cursor: pointer;
+ }
+
+ .chat-messages {
+ flex: 1;
+ overflow-y: auto;
+ padding: 12px;
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+ background: var(--bg);
+ }
+
+ .chat-msg {
+ max-width: 88%;
+ padding: 9px 12px;
+ border-radius: 14px;
+ font-size: 13.5px;
+ line-height: 1.4;
+ white-space: pre-wrap;
+ word-break: break-word;
+ }
+
+ .chat-msg.user {
+ align-self: flex-end;
+ background: #0f766e;
+ color: #fff;
+ border-bottom-right-radius: 4px;
+ }
+
+ .chat-msg.assistant {
+ align-self: flex-start;
+ background: var(--surface);
+ color: var(--text);
+ border: 1px solid var(--border);
+ border-bottom-left-radius: 4px;
+ }
+
+ .chat-msg.error {
+ align-self: flex-start;
+ background: var(--danger-soft);
+ color: var(--danger);
+ border: 1px solid var(--danger);
+ }
+
+ .typing-dots {
+ display: inline-flex;
+ gap: 4px;
+ align-items: center;
+ padding: 3px 2px;
+ }
+
+ .typing-dots span {
+ width: 7px;
+ height: 7px;
+ border-radius: 999px;
+ background: var(--primary);
+ opacity: 0.4;
+ animation: chatPulse 1.2s infinite ease-in-out;
+ }
+
+ .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+ .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+ @keyframes chatPulse {
+ 0%, 80%, 100% { opacity: 0.35; transform: scale(0.85); }
+ 40% { opacity: 1; transform: scale(1.1); }
+ }
+
+ .action-card {
+ align-self: flex-start;
+ width: 100%;
+ background: var(--surface);
+ border: 1.5px solid var(--primary);
+ border-radius: 12px;
+ padding: 10px 12px;
+ box-shadow: var(--shadow);
+ font-size: 12.5px;
+ }
+
+ .action-card-title {
+ font-weight: 700;
+ color: var(--primary);
+ margin-bottom: 6px;
+ font-size: 13px;
+ }
+
+ .action-card-fields {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ margin-bottom: 9px;
+ }
+
+ .action-field {
+ display: flex;
+ justify-content: space-between;
+ gap: 8px;
+ border-bottom: 1px dashed var(--border);
+ padding-bottom: 3px;
+ }
+
+ .action-field span { color: var(--muted); }
+ .action-field strong { color: var(--text); text-align: right; }
+
+ .action-batch-list {
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ margin-bottom: 9px;
+ max-height: 220px;
+ overflow-y: auto;
+ }
+
+ .action-batch-item {
+ background: var(--surface-alt);
+ border: 1px solid var(--border);
+ border-radius: 8px;
+ padding: 6px 8px;
+ }
+
+ .action-batch-item-title {
+ display: flex;
+ justify-content: space-between;
+ gap: 8px;
+ font-weight: 700;
+ color: var(--text);
+ }
+
+ .action-batch-item-meta {
+ font-size: 11.5px;
+ color: var(--muted);
+ margin-top: 2px;
+ }
+
+ .action-card-btns {
+ display: flex;
+ gap: 8px;
+ }
+
+ .action-card-btns .btn {
+ flex: 1;
+ justify-content: center;
+ padding: 7px 10px;
+ font-size: 12.5px;
+ }
+
+ .chat-input-bar {
+ display: flex;
+ gap: 8px;
+ padding: 10px;
+ background: var(--surface);
+ border-top: 1px solid var(--border);
+ }
+
+ .chat-input-bar input {
+ flex: 1;
+ padding: 9px 11px;
+ border-radius: 10px;
+ border: 1px solid var(--border);
+ background: var(--input-bg);
+ color: var(--text);
+ font-size: 13.5px;
+ outline: none;
+ }
+
+ .chat-input-bar input:focus { border-color: var(--primary); }
+ 
+
+    /* === Slate & Emerald Theme Overrides === */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --input-bg: #ffffff;
+      --notes-bg: #f8fafc;
+      --nav-bg: rgba(255, 255, 255, 0.9);
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --notes-text: #475569;
+      --primary: #059669;
+      --primary-dark: #047857;
+      --primary-soft: #d1fae5;
+      --header-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #064e3b 100%);
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --neutral: #475569;
+      --neutral-soft: #f1f5f9;
+      --scheduled-bg: #eff6ff;
+      --scheduled-text: #1d4ed8;
+      --snoozed-bg: #f1f5f9;
+      --snoozed-text: #475569;
+      --link-bg: #eff6ff;
+      --link-text: #1d4ed8;
+      --link-border: #dbeafe;
+      --call-border: #a7f3d0;
+      --icon-btn-color: #334155;
+      --icon-btn-border: #e2e8f0;
+      --track-bg: #e2e8f0;
+      --pill-bg: #f1f5f9;
+      --pill-text: #334155;
+      --pill-border: transparent;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -4px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.12);
+    }
+    
+    html, body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+    .app-header {
+      background: var(--header-bg);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+    }
+    .brand h1 {
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .brand span {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      opacity: 1;
+    }
+    .header-greeting {
+      color: #6ee7b7;
+      font-size: 11.5px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .icon-btn.primary-action {
+      background: var(--primary);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .scorecard-grid {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 12px;
+    }
+    .scorecard-grid::-webkit-scrollbar { display: none; }
+    .score-card {
+      flex: 1 0 auto;
+      min-width: 74px;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+    }
+    .score-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .filter-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .filter-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filter-toggle-btn.has-filters {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .filter-badge {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .collapsible-filters { display: none; }
+    .collapsible-filters.open { display: block; }
+    @media (hover: hover) {
+      .card { transition: transform 0.16s ease, box-shadow 0.16s ease; }
+      .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+    }
+    .btn-primary:active {
+      background: var(--primary-dark);
+    }
+    .chat-fab {
+      background: var(--primary);
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.35);
+    }
+    .chat-fab:hover { background: var(--primary-dark); }
+    .chat-header { background: var(--header-bg); }
+    .chat-msg.user { background: var(--primary); }
+    .bottom-nav { backdrop-filter: blur(12px); }
+    .nav-btn svg { width: 19px; height: 19px; }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+
+    .card-clickable {
+      cursor: pointer;
+    }
+    .card-clickable .btn-primary,
+    .card-clickable .btn-secondary,
+    .card-clickable .btn-link,
+    .card-clickable .btn-call,
+    .card-clickable .btn-icon,
+    .card-clickable .btn-danger-icon,
+    .card-clickable select,
+    .card-clickable input,
+    .card-clickable textarea {
+      cursor: pointer;
+    }
+
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="header-greeting" id="headerGreeting" hidden></div>
+        <h1>Life Tracker</h1>
+        <span id="subtitleText">Loading...</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="loadData(true)" title="Refresh">Sync</button>
+        <button class="icon-btn primary-action" id="headerAddBtn" onclick="openContextualAdd()">+ Add</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-items">
+      <div class="scorecard-grid" id="scorecardGrid">
+        <div class="score-card overdue" data-status="Overdue" onclick="toggleStatusFilter('Overdue')"><div class="val" id="sc-overdue">0</div><div class="lbl">Overdue</div></div>
+        <div class="score-card duesoon" data-status="Due Soon" onclick="toggleStatusFilter('Due Soon')"><div class="val" id="sc-duesoon">0</div><div class="lbl">Due Soon</div></div>
+        <div class="score-card ok" data-status="OK" onclick="toggleStatusFilter('OK')"><div class="val" id="sc-ok">0</div><div class="lbl">OK</div></div>
+        <div class="score-card asneeded" data-status="As Needed" onclick="toggleStatusFilter('As Needed')"><div class="val" id="sc-asneeded">0</div><div class="lbl">As Needed</div></div>
+        <div class="score-card scheduled" data-status="Scheduled" onclick="toggleStatusFilter('Scheduled')"><div class="val" id="sc-scheduled">0</div><div class="lbl">Scheduled</div></div>
+        <div class="score-card snoozed" data-status="Snoozed" onclick="toggleStatusFilter('Snoozed')"><div class="val" id="sc-snoozed">0</div><div class="lbl">Snoozed</div></div>
+        <div class="score-card total" data-status="All" onclick="toggleStatusFilter('All')"><div class="val" id="sc-total">0</div><div class="lbl">Active</div></div>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-toolbar">
+          <input id="itemSearch" class="search-input" type="search" placeholder="Search tasks, providers, notes..." oninput="renderItems()" />
+          <button type="button" id="itemFilterToggle" class="filter-toggle-btn" onclick="toggleFilterDrawer('item')">
+            <span>Filters</span><span id="itemFilterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+        <div id="itemOwnerPills" class="cat-pills-bar"></div>
+        <div id="itemCategoryPills" class="cat-pills-bar"></div>
+        <div id="itemFilterDrawer" class="collapsible-filters">
+          <div class="filter-row four-col">
+            <select id="filterCategory" class="filter-select" onchange="syncCategoryFilterFromSelect_('filterCategory', renderItems)"><option value="All">All Categories</option></select>
+            <select id="filterStatus" class="filter-select" onchange="renderItems()"><option value="All">All Statuses</option></select>
+            <select id="filterAsset" class="filter-select" onchange="renderItems()"><option value="All">All Who / Assets</option></select>
+            <select id="filterProvider" class="filter-select" onchange="renderItems()"><option value="All">All Providers</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="upNextStrip" class="upnext-strip" style="display:none;"></div>
+      <div id="itemsList" class="card-list"><div class="empty-state">Loading tasks...</div></div>
+    </section>
+
+    <section id="view-log" style="display:none;">
+      <div class="filter-panel">
+        <div class="filter-toolbar">
+          <input id="logSearch" class="search-input" type="search" placeholder="Search history log..." oninput="renderLogs()" />
+          <button type="button" id="logFilterToggle" class="filter-toggle-btn" onclick="toggleFilterDrawer('log')">
+            <span>Filters</span><span id="logFilterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+        <div id="logFilterDrawer" class="collapsible-filters">
+          <div class="filter-row four-col">
+            <select id="filterLogTask" class="filter-select" onchange="renderLogs()"><option value="All">All Tasks</option></select>
+            <select id="filterLogAsset" class="filter-select" onchange="renderLogs()"><option value="All">All Who / Assets</option></select>
+            <select id="filterLogProvider" class="filter-select" onchange="renderLogs()"><option value="All">All Providers</option></select>
+            <select id="filterLogCategory" class="filter-select" onchange="renderLogs()"><option value="All">All Categories</option></select>
+            <select id="filterLogYear" class="filter-select" onchange="renderLogs()"><option value="All">All Years</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="logSpendStrip" class="upnext-strip collapsed" style="display:none;border-left-color:var(--primary);"></div>
+      <div id="logList" class="card-list"></div>
+    </section>
+
+    <section id="view-projects" style="display:none;">
+      <div class="filter-panel">
+        <div class="filter-toolbar">
+          <input id="projectSearch" class="search-input" type="search" placeholder="Search projects..." oninput="renderProjects()" />
+          <button type="button" id="projectFilterToggle" class="filter-toggle-btn" onclick="toggleFilterDrawer('project')">
+            <span>Filters</span><span id="projectFilterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+        <div id="projectCategoryPills" class="cat-pills-bar"></div>
+        <div id="projectFilterDrawer" class="collapsible-filters">
+          <div class="filter-row">
+            <select id="filterProjectCategory" class="filter-select" onchange="syncCategoryFilterFromSelect_('filterProjectCategory', renderProjects)"><option value="All">All Categories</option></select>
+            <select id="filterProjectStatus" class="filter-select" onchange="renderProjects()"><option value="All">All Statuses</option></select>
+            <select id="filterProjectPriority" class="filter-select full-mobile" onchange="renderProjects()"><option value="All">All Priorities</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="projectsList" class="card-list"></div>
+    </section>
+
+    <section id="view-vendors" style="display:none;">
+      <div class="filter-panel">
+        <div class="filter-toolbar">
+          <input id="vendorSearch" class="search-input" type="search" placeholder="Search preferred vendors..." oninput="renderVendors()" />
+          <button type="button" id="vendorFilterToggle" class="filter-toggle-btn" onclick="toggleFilterDrawer('vendor')">
+            <span>Filters</span><span id="vendorFilterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+        <div id="vendorCategoryPills" class="cat-pills-bar"></div>
+        <div id="vendorFilterDrawer" class="collapsible-filters">
+          <div class="filter-row two-col">
+            <select id="filterVendorCategory" class="filter-select" onchange="syncCategoryFilterFromSelect_('filterVendorCategory', renderVendors)"><option value="All">All Categories</option></select>
+            <select id="filterVendorService" class="filter-select" onchange="renderVendors()"><option value="All">All Services</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="vendorsList" class="card-list"></div>
+    </section>
+
+    <section id="view-assets" style="display:none;">
+      <div class="filter-panel">
+        <div class="filter-toolbar">
+          <input id="assetSearch" class="search-input" type="search" placeholder="Search assets, make, model, plate, VIN..." oninput="renderAssets()" />
+          <button type="button" id="assetFilterToggle" class="filter-toggle-btn" onclick="toggleFilterDrawer('asset')">
+            <span>Filters</span><span id="assetFilterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+        <div id="assetTypePills" class="cat-pills-bar"></div>
+        <div id="assetFilterDrawer" class="collapsible-filters">
+          <div class="filter-row two-col">
+            <select id="filterAssetType" class="filter-select" onchange="renderAssets()"><option value="All">All Types</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="assetsList" class="card-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="items" onclick="switchTab('items')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+      <span>Tasks</span>
+    </button>
+    <button class="nav-btn" data-tab="log" onclick="switchTab('log')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      <span>Log</span>
+    </button>
+    <button class="nav-btn" data-tab="projects" onclick="switchTab('projects')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+      <span>Projects</span>
+    </button>
+    <button class="nav-btn" data-tab="vendors" onclick="switchTab('vendors')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      <span>Vendors</span>
+    </button>
+    <button class="nav-btn" data-tab="assets" onclick="switchTab('assets')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+      <span>Assets</span>
+    </button>
+  </nav>
+
+  <button type="button" id="chatFab" class="chat-fab" onclick="toggleChatDrawer()" aria-label="Open Life Tracker Assistant" title="Ask Assistant">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+  </button>
+
+  <aside id="chatDrawer" class="chat-drawer" aria-label="Life Tracker Assistant">
+    <div class="chat-header">
+      <div class="chat-header-title"><strong>Life Tracker Assistant</strong><span>Search receipts &amp; log updates</span></div>
+      <button type="button" class="chat-header-close" onclick="toggleChatDrawer(false)" aria-label="Close chat">×</button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="chat-msg assistant">Ask me to find a receipt in Gmail or Drive, check item schedules, or log a completed task for your confirmation.</div>
+    </div>
+    <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+      <input id="chatInput" type="text" placeholder="e.g. Log today's America's Tire receipt..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary" id="chatSendBtn">Send</button>
+    </form>
+  </aside>
+
+  <div id="markDoneModal" class="modal-backdrop" onclick="backdropClose(event, 'markDoneModal')"><div class="modal-sheet"><div class="modal-header"><h2>Mark Done</h2><button class="close-btn" onclick="closeModal('markDoneModal')">×</button></div><div id="mdTaskSummary" class="notes" style="margin-bottom:12px;"></div><form onsubmit="submitMarkDone(event)"><input type="hidden" id="mdRowNumber" /><div class="form-row"><div class="form-group"><label for="mdDate">Date Done</label><input id="mdDate" class="form-control" type="date" required /></div><div class="form-group" id="mdMileageGroup"><label for="mdMileage">Mileage (optional)</label><input id="mdMileage" class="form-control" type="number" inputmode="numeric" /></div></div><div class="form-row"><div class="form-group"><label for="mdCost">Cost ($)</label><input id="mdCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div><div class="form-group"><label for="mdProvider">Provider / Vendor</label><input id="mdProvider" class="form-control" list="vendorOptions" /></div></div><div class="form-group"><label for="mdNotes">Notes</label><textarea id="mdNotes" class="form-control"></textarea></div><div class="form-group"><label for="mdReceipt">Receipt URL (optional)</label><input id="mdReceipt" class="form-control" type="url" /></div><div class="form-group"><label for="mdReceiptFile">Attach Receipt Photo / PDF</label><input id="mdReceiptFile" class="form-control" type="file" accept="image/*,application/pdf" /><div id="mdUploadStatus" style="display:none;font-size:12px;color:var(--muted);margin-top:5px;"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('markDoneModal')">Cancel</button><button type="submit" class="btn btn-primary" id="mdSaveBtn">Save &amp; Log</button></div></form></div></div>
+  <div id="deleteItemModal" class="modal-backdrop" onclick="backdropClose(event, 'deleteItemModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="diModalTitle">Delete Task</h2><button class="close-btn" onclick="closeModal('deleteItemModal')">×</button></div><input type="hidden" id="diType" value="item" /><input type="hidden" id="diRowNumber" /><div id="diTaskSummary" class="notes" style="margin-bottom:12px;"></div><p id="diModalBody" style="margin:0 0 14px;font-size:14px;color:var(--muted);">Are you sure you want to delete this task?</p><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('deleteItemModal')">Cancel</button><button type="button" class="btn btn-primary" id="diConfirmBtn" style="background:var(--danger);" onclick="submitDeleteRecord()">Delete</button></div></div></div>
+  <div id="addItemModal" class="modal-backdrop" onclick="backdropClose(event, 'addItemModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="aiModalTitle">Add Task</h2><button class="close-btn" onclick="closeModal('addItemModal')">×</button></div><form id="addItemForm" onsubmit="submitAddItem(event)"><input type="hidden" id="aiRowNumber" /><div class="form-group"><label for="aiTask">Task</label><input id="aiTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="aiCategory">Category</label><input id="aiCategory" class="form-control" list="categoryOptions" oninput="updateItemCategoryFields()" onchange="updateItemCategoryFields()" /></div><div class="form-group"><label for="aiOwner">Owner</label><input id="aiOwner" class="form-control" list="ownerOptions" required placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="aiAsset">Asset (optional)</label><select id="aiAsset" class="form-control"><option value="">None</option></select></div><div class="form-row"><div class="form-group"><label for="aiIntervalNum">Interval</label><div style="display:flex;gap:6px;"><input id="aiIntervalNum" class="form-control" type="number" min="1" step="1" inputmode="numeric" placeholder="#" style="width:68px;flex-shrink:0;" /><select id="aiIntervalUnit" class="form-control" style="flex:1;"><option value="Days">Days</option><option value="Weeks">Weeks</option><option value="Months" selected>Months</option><option value="Years">Years</option></select></div></div><div class="form-group"><label for="aiRecurrenceBasis">Recurrence Measured From</label><select id="aiRecurrenceBasis" class="form-control"><option value="Last Done Date">Last Done Date</option><option value="Previous Due Date">Previous Due Date</option></select></div></div><div class="form-row"><div class="form-group" id="aiMileageIntGroup"><label for="aiMileageInt">Mileage Interval</label><input id="aiMileageInt" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group" id="aiLastMileageGroup"><label for="aiLastMileage">Last Mileage</label><input id="aiLastMileage" class="form-control" type="number" inputmode="numeric" /></div></div><div class="form-row"><div class="form-group"><label for="aiNextDue">Due Date (optional override)</label><input id="aiNextDue" class="form-control" type="date" /></div><div class="form-group"><label for="aiLastDone">Last Done Date (optional)</label><input id="aiLastDone" class="form-control" type="date" /></div></div><div class="form-row"><div class="form-group"><label for="aiProvider">Provider / Vendor</label><input id="aiProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="aiCost">Cost Estimate ($)</label><input id="aiCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="aiNotes">Notes</label><textarea id="aiNotes" class="form-control"></textarea></div><div class="form-group"><label for="aiLink">Link</label><input id="aiLink" class="form-control" type="url" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="aiMarkDoneBtn" style="display:none;" onclick="markDoneFromTaskModal()">✓ Mark Done</button><button type="button" class="btn btn-secondary" onclick="closeModal('addItemModal')">Cancel</button><button type="submit" class="btn btn-primary" id="aiSaveBtn">Add Task</button></div></form></div></div>
+  <div id="addLogModal" class="modal-backdrop" onclick="backdropClose(event, 'addLogModal')"><div class="modal-sheet"><div class="modal-header"><h2>Log One-Off Event</h2><button class="close-btn" onclick="closeModal('addLogModal')">×</button></div><form id="addLogForm" onsubmit="submitAddLog(event)"><div class="form-group"><label for="alTask">Event / Task</label><input id="alTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="alCategory">Category</label><input id="alCategory" class="form-control" list="categoryOptions" placeholder="Vehicle, Home, Medical..." /></div><div class="form-group"><label for="alOwner">Owner</label><input id="alOwner" class="form-control" list="ownerOptions" placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="alAsset">Asset (optional)</label><input id="alAsset" class="form-control" list="assetOptions" oninput="updateLogMileageField('al')" onchange="updateLogMileageField('al')" /></div><div class="form-group"><label for="alDateDone">Date Done</label><input id="alDateDone" class="form-control" type="date" required /></div><div class="form-row"><div class="form-group" id="alMileageGroup"><label for="alMileage">Mileage</label><input id="alMileage" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group"><label for="alCost">Cost ($)</label><input id="alCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="alProvider">Provider / Vendor</label><input id="alProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="alNotes">Notes</label><textarea id="alNotes" class="form-control"></textarea></div><div class="form-group"><label for="alReceipt">Receipt URL</label><input id="alReceipt" class="form-control" type="url" /></div><div class="form-group"><label for="alReceiptFile">Attach Receipt Photo / PDF</label><input id="alReceiptFile" class="form-control" type="file" accept="image/*,application/pdf" /><div id="alUploadStatus" style="display:none;font-size:12px;color:var(--muted);margin-top:5px;"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addLogModal')">Cancel</button><button type="submit" class="btn btn-primary" id="alSaveBtn">Save to Log</button></div></form></div></div>
+  <div id="editLogModal" class="modal-backdrop" onclick="backdropClose(event, 'editLogModal')"><div class="modal-sheet"><div class="modal-header"><h2>Edit Log Entry</h2><button class="close-btn" onclick="closeModal('editLogModal')">×</button></div><form id="editLogForm" onsubmit="submitEditLog(event)"><input type="hidden" id="elRowNumber" /><div class="form-group"><label for="elTask">Task</label><input id="elTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="elCategory">Category</label><input id="elCategory" class="form-control" list="categoryOptions" placeholder="Vehicle, Home, Medical..." /></div><div class="form-group"><label for="elOwner">Owner</label><input id="elOwner" class="form-control" list="ownerOptions" placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="elAsset">Asset (optional)</label><input id="elAsset" class="form-control" list="assetOptions" oninput="updateLogMileageField('el')" onchange="updateLogMileageField('el')" /></div><div class="form-group"><label for="elDateDone">Date Done</label><input id="elDateDone" class="form-control" type="date" required /></div><div class="form-row"><div class="form-group" id="elMileageGroup"><label for="elMileage">Mileage</label><input id="elMileage" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group"><label for="elCost">Cost ($)</label><input id="elCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="elProvider">Provider / Vendor</label><input id="elProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="elNotes">Notes</label><textarea id="elNotes" class="form-control"></textarea></div><div class="form-group"><label for="elReceipt">Receipt URL</label><input id="elReceipt" class="form-control" type="url" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="makeLogItemRecurring()">Make Recurring</button><button type="button" class="btn btn-secondary" onclick="closeModal('editLogModal')">Cancel</button><button type="submit" class="btn btn-primary" id="elSaveBtn">Save Changes</button></div></form></div></div>
+  <div id="addProjectModal" class="modal-backdrop" onclick="backdropClose(event, 'addProjectModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="apModalTitle">Add Project</h2><button class="close-btn" onclick="closeModal('addProjectModal')">×</button></div><form id="addProjectForm" onsubmit="submitAddProject(event)"><input type="hidden" id="apRowNumber" /><div class="form-group"><label for="apName">Project</label><input id="apName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="apCategory">Category</label><input id="apCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="apPriority">Priority</label><input id="apPriority" class="form-control" list="priorityOptions" /></div></div><div class="form-row"><div class="form-group"><label for="apStatus">Status</label><input id="apStatus" class="form-control" list="projectStatusOptions" /></div><div class="form-group"><label for="apTargetDate">Target Date</label><input id="apTargetDate" class="form-control" type="date" /></div></div><div class="form-group"><label for="apBudget">Budget ($)</label><input id="apBudget" class="form-control" type="number" step="0.01" inputmode="decimal" /></div><div class="form-group"><label for="apNotes">Notes</label><textarea id="apNotes" class="form-control"></textarea></div><div class="form-group"><label for="apLink">Link</label><input id="apLink" class="form-control" type="url" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="apJournalBtn" style="display:none;" onclick="openProjectJournalFromModal()">Journal</button><button type="button" class="btn btn-secondary" onclick="closeModal('addProjectModal')">Cancel</button><button type="submit" class="btn btn-primary" id="apSaveBtn">Add Project</button></div></form></div></div>
+  <div id="addVendorModal" class="modal-backdrop" onclick="backdropClose(event, 'addVendorModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="avModalTitle">Add Preferred Vendor</h2><button class="close-btn" onclick="closeModal('addVendorModal')">×</button></div><form id="addVendorForm" onsubmit="submitAddVendor(event)"><input type="hidden" id="avRowNumber" /><div class="form-group"><label for="avName">Vendor Name</label><input id="avName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="avCategory">Category</label><input id="avCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="avService">Service / Specialty</label><input id="avService" class="form-control" list="serviceOptions" /></div></div><div class="form-row"><div class="form-group"><label for="avPhone">Phone</label><input id="avPhone" class="form-control" type="tel" /></div><div class="form-group"><label for="avEmail">Email</label><input id="avEmail" class="form-control" type="email" /></div></div><div class="form-group"><label for="avWebsite">Website</label><input id="avWebsite" class="form-control" type="url" /></div><div class="form-row"><div class="form-group"><label for="avContact">Contact Person</label><input id="avContact" class="form-control" /></div><div class="form-group"><label for="avAddress">Address</label><input id="avAddress" class="form-control" /></div></div><div class="form-group"><label for="avNotes">Notes</label><textarea id="avNotes" class="form-control"></textarea></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addVendorModal')">Cancel</button><button type="submit" class="btn btn-primary" id="avSaveBtn">Add Vendor</button></div></form></div></div>
+
+  
+    <div id="addAssetModal" class="modal-backdrop" onclick="backdropClose(event, 'addAssetModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="asModalTitle">Add Asset</h2>
+        <button class="close-btn" onclick="closeModal('addAssetModal')">×</button>
+      </div>
+      <form id="addAssetForm" onsubmit="submitAddAsset(event)">
+        <input type="hidden" id="asRowNumber" />
+        <div class="form-group">
+          <label for="asName">Asset Name</label>
+          <input id="asName" class="form-control" required placeholder="e.g. 2016 Honda Pilot, Kitchen Fridge" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="asType">Asset Type</label>
+            <select id="asType" class="form-control" onchange="renderAssetDynamicFields(this.value)">
+              <option value="Vehicle">Vehicle</option>
+              <option value="Appliance">Appliance</option>
+              <option value="Home System">Home System</option>
+              <option value="Electronics & Networking">Electronics &amp; Networking</option>
+              <option value="Outdoor & Power Equipment">Outdoor &amp; Power Equipment</option>
+              <option value="Property / Structure">Property / Structure</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="asYearPurchased">Year Purchased</label>
+            <input id="asYearPurchased" class="form-control" type="number" min="1900" max="2100" inputmode="numeric" placeholder="e.g. 2019" />
+          </div>
+        </div>
+        <div id="asDynamicFields"></div>
+        <div class="form-group">
+          <label for="asNotes">Notes</label>
+          <textarea id="asNotes" class="form-control" placeholder="Maintenance notes, warranty info, parts..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addAssetModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="asSaveBtn">Add Asset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<div id="projectUpdateModal" class="modal-backdrop" onclick="backdropClose(event, 'projectUpdateModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Project Update</h2>
+        <button class="close-btn" onclick="closeModal('projectUpdateModal')">×</button>
+      </div>
+      <div id="puProjectSummary" class="notes" style="margin-bottom:12px;"></div>
+      <form id="projectUpdateForm" onsubmit="submitProjectUpdate(event)">
+        <input type="hidden" id="puRowNumber" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="puDate">Date</label>
+            <input id="puDate" class="form-control" type="date" required />
+          </div>
+          <div class="form-group">
+            <label for="puSpending">Spending ($, optional)</label>
+            <input id="puSpending" class="form-control" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="puNotes">Update Notes</label>
+          <textarea id="puNotes" class="form-control" required placeholder="What happened, progress made, receipts, next steps..."></textarea>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+          <input id="puLogToHistory" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--primary);" />
+          <label for="puLogToHistory" style="margin:0;font-size:13px;font-weight:500;color:var(--text);cursor:pointer;">Also add entry to History Log</label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('projectUpdateModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="puSaveBtn">Save Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<div id="projectJournalModal" class="modal-backdrop" onclick="backdropClose(event, 'projectJournalModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Project Journal</h2>
+        <button class="close-btn" onclick="closeModal('projectJournalModal')">×</button>
+      </div>
+      <div id="pjProjectSummary" class="notes" style="margin-bottom:10px;"></div>
+      <form id="projectJournalForm" onsubmit="submitProjectJournal(event)">
+        <input type="hidden" id="pjRowNumber" />
+        <div class="form-group">
+          <label for="pjDate">Date</label>
+          <input id="pjDate" class="form-control" type="date" required />
+        </div>
+        <div class="form-group">
+          <label for="pjEntry">Journal Entry</label>
+          <textarea id="pjEntry" class="form-control" required placeholder="Add dated notes, decisions, calls, progress..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('projectJournalModal')">Close</button>
+          <button type="submit" class="btn btn-primary" id="pjSaveBtn">Add Entry</button>
+        </div>
+      </form>
+      <div id="pjEntriesList" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+    <datalist id="categoryOptions"></datalist><datalist id="vendorOptions"></datalist><datalist id="assetOptions"></datalist><datalist id="priorityOptions"></datalist><datalist id="projectStatusOptions"></datalist><datalist id="serviceOptions"></datalist><datalist id="ownerOptions"></datalist>
+  <div id="toast" class="toast"></div>
+
+
+  <!-- Standalone Google Sign-In Overlay (shown only when signed out or token expired) -->
+  <div id="ltAuthOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:#151c24;color:#f1f5f9;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;">
+    <div style="width:100%;max-width:340px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:32px 24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+      <img src="icon.png" alt="Life Tracker" style="width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 16px;" />
+      <h2 style="margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;">Life Tracker</h2>
+      <p id="ltAuthMsg" style="margin:0 0 22px;font-size:14px;color:#94a3b8;line-height:1.45;">Sign in with your authorized Google account to continue.</p>
+      <div id="ltGoogleBtn" style="display:flex;justify-content:center;min-height:44px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // Paste your Google Cloud OAuth 2.0 Web Client ID below:
+      var LT_GOOGLE_CLIENT_ID = '53490362970-janoejmlsejt2ug817uu3me3jcescthl.apps.googleusercontent.com';
+      var LT_API_URL = 'https://script.google.com/macros/s/AKfycby0zZDNp2H1EeTWWLVEdmpIbW2c2Rnbdsj4QrnG56lg7zKLEXh-2-vJc2WQMBHdDU4Kqw/exec';
+      var TOKEN_KEY = 'lt_google_id_token';
+
+      function decodeJwtExp(tok) {
+        try {
+          var part = tok.split('.')[1];
+          if (!part) return 0;
+          var json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+          var obj = JSON.parse(json);
+          return Number(obj.exp || 0);
+        } catch (e) { return 0; }
+      }
+
+      function getValidToken() {
+        try {
+          var t = localStorage.getItem(TOKEN_KEY) || '';
+          if (!t) return '';
+          var exp = decodeJwtExp(t);
+          if (exp && exp > Math.floor(Date.now() / 1000) + 60) return t;
+          localStorage.removeItem(TOKEN_KEY);
+          return '';
+        } catch (e) { return ''; }
+      }
+
+      function showAuthOverlay(msg) {
+        var el = document.getElementById('ltAuthOverlay');
+        var msgEl = document.getElementById('ltAuthMsg');
+        if (msgEl && msg) msgEl.textContent = msg;
+        if (el) el.style.display = 'flex';
+        initGoogleButton();
+      }
+
+      function hideAuthOverlay() {
+        var el = document.getElementById('ltAuthOverlay');
+        if (el) el.style.display = 'none';
+      }
+
+      function onCredential(resp) {
+        if (!resp || !resp.credential) return;
+        try { localStorage.setItem(TOKEN_KEY, resp.credential); } catch (e) {}
+        hideAuthOverlay();
+        if (typeof loadData === 'function') {
+          loadData();
+        } else {
+          window.location.reload();
+        }
+      }
+
+      var gsiInitialized = false;
+      function initGoogleButton() {
+        if (LT_GOOGLE_CLIENT_ID.indexOf('REPLACE_WITH_') === 0) {
+          var btn = document.getElementById('ltGoogleBtn');
+          if (btn) btn.innerHTML = '<div style="font-size:12px;color:#fbbf24;">Add your Google OAuth Client ID to index.html first.</div>';
+          return;
+        }
+        if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+          setTimeout(initGoogleButton, 200);
+          return;
+        }
+        if (!gsiInitialized) {
+          gsiInitialized = true;
+          window.google.accounts.id.initialize({
+            client_id: LT_GOOGLE_CLIENT_ID,
+            callback: onCredential,
+            auto_select: true
+          });
+        }
+        var target = document.getElementById('ltGoogleBtn');
+        if (target && !target.hasChildNodes()) {
+          window.google.accounts.id.renderButton(target, {
+            theme: 'filled_black',
+            size: 'large',
+            shape: 'pill',
+            text: 'signin_with',
+            width: 260
+          });
+        }
+      }
+
+      function createRunner(successFn, failureFn) {
+        return new Proxy({}, {
+          get: function(_, prop) {
+            if (prop === 'withSuccessHandler') {
+              return function(fn) { return createRunner(fn, failureFn); };
+            }
+            if (prop === 'withFailureHandler') {
+              return function(fn) { return createRunner(successFn, fn); };
+            }
+            if (prop === 'withUserObject') {
+              return function() { return createRunner(successFn, failureFn); };
+            }
+            return function() {
+              var args = Array.prototype.slice.call(arguments);
+              var token = getValidToken();
+              if (!token) {
+                showAuthOverlay('Sign in with your authorized Google account to continue.');
+                if (typeof failureFn === 'function') failureFn(new Error('Sign in required.'));
+                return;
+              }
+              fetch(LT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ idToken: token, action: String(prop), args: args })
+              })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                  if (data && data.ok) {
+                    if (typeof successFn === 'function') successFn(data.result);
+                    return;
+                  }
+                  if (data && data.code === 'AUTH_REQUIRED') {
+                    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+                    showAuthOverlay(data.error || 'Session expired. Please sign in again.');
+                  }
+                  var err = new Error((data && data.error) ? data.error : 'Request failed');
+                  if (typeof failureFn === 'function') failureFn(err);
+                })
+                .catch(function(err) {
+                  if (typeof failureFn === 'function') failureFn(err);
+                });
+            };
+          }
+        });
+      }
+
+      // Install drop-in google.script.run shim ONLY outside Apps Script iframe
+      if (!window.google || !window.google.script || !window.google.script.run) {
+        window.google = window.google || {};
+        window.google.script = window.google.script || {};
+        window.google.script.run = createRunner(null, null);
+        if (!getValidToken()) {
+          window.addEventListener('DOMContentLoaded', function() {
+            showAuthOverlay('Sign in with your authorized Google account to continue.');
+          });
+        }
+      }
+    })();
+  </script>
+
+  <script>
+ const CATEGORY_META = {
+ vehicle: {
+ bg: '#EFF6FF',
+ color: '#2563EB',
+ darkBg: 'rgba(37,99,235,0.2)',
+ darkColor: '#60A5FA',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg>'
+ },
+ home: {
+ bg: '#F0FDFA',
+ color: '#0D9488',
+ darkBg: 'rgba(13,148,136,0.2)',
+ darkColor: '#2DD4BF',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'
+ },
+ medical: {
+ bg: '#FFF1F2',
+ color: '#E11D48',
+ darkBg: 'rgba(225,29,72,0.2)',
+ darkColor: '#FB7185',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path><path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"></path></svg>'
+ },
+ admin: {
+ bg: '#EEF2FF',
+ color: '#4F46E5',
+ darkBg: 'rgba(79,70,229,0.2)',
+ darkColor: '#818CF8',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>'
+ },
+ 'personal care': {
+ bg: '#FAF5FF',
+ color: '#9333EA',
+ darkBg: 'rgba(147,51,234,0.2)',
+ darkColor: '#C084FC',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="M5 3v4"></path><path d="M19 17v4"></path><path d="M3 5h4"></path><path d="M17 19h4"></path></svg>'
+ },
+ default: {
+ bg: '#F3F4F6',
+ color: '#4B5563',
+ darkBg: 'rgba(156,163,175,0.2)',
+ darkColor: '#D1D5DB',
+ svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"></path><path d="M7 7h.01"></path></svg>'
+ }
+ };
+
+ const CALENDAR_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+
+ function getCategoryMeta(category) {
+ const key = String(category || '').trim().toLowerCase();
+ return CATEGORY_META[key] || CATEGORY_META.default;
+ }
+
+ function inferLogMeta(whoAsset, task) {
+ const who = String(whoAsset || '').trim().toLowerCase();
+ const t = String(task || '').trim().toLowerCase();
+
+ if (who.includes('house') || who.includes('home')) {
+ return getCategoryMeta('Home');
+ }
+ if (['pilot', 'fusion', 'car', 'honda', 'ford', 'auto', 'vehicle'].some(kw => who.includes(kw))) {
+ return getCategoryMeta('Vehicle');
+ }
+ if (['massage', 'wax', 'hair', 'spa'].some(kw => t.includes(kw))) {
+ return getCategoryMeta('Personal Care');
+ }
+ if (['don', 'jessica', 'william', 'summer', 'adrian'].some(kw => who.includes(kw))) {
+ return getCategoryMeta('Medical');
+ }
+ return getCategoryMeta('');
+ }
+
+ function categoryBadgeHtml(category) {
+ const meta = getCategoryMeta(category);
+ const style = `--cat-bg:${meta.bg};--cat-color:${meta.color};--cat-dark-bg:${meta.darkBg};--cat-dark-color:${meta.darkColor};`;
+ return `<span class="cat-icon-badge" style="${style}" aria-hidden="true">${meta.svg}</span>`;
+ }
+
+ function parseYmdLocal_(dateStr) {
+ const parts = String(dateStr || '').trim().split('-');
+ if (parts.length !== 3) return null;
+ const y = Number(parts[0]);
+ const m = Number(parts[1]);
+ const d = Number(parts[2]);
+ if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+ const dt = new Date(y, m - 1, d);
+ if (Number.isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+ return null;
+ }
+ return dt;
+ }
+
+ function formatMonthDay_(dateStr) {
+ const dt = parseYmdLocal_(dateStr);
+ if (!dt) return String(dateStr || '').trim();
+ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+ return `${months[dt.getMonth()]} ${dt.getDate()}`;
+ }
+
+ function buildCalendarUrl(item, vendor) {
+ const baseUrl = 'https://calendar.google.com/calendar/render';
+ const title = item.whoAsset ? (item.task + ' — ' + item.whoAsset) : item.task;
+
+ const rawDate = item.scheduled || item.nextDueDate || state.data.meta.today || getTodayLocal();
+ const startDt = parseYmdLocal_(rawDate) || new Date();
+ const pad = n => String(n).padStart(2, '0');
+ const startYmd = String(startDt.getFullYear()) + pad(startDt.getMonth() + 1) + pad(startDt.getDate());
+ const endDt = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + 1);
+ const endYmd = String(endDt.getFullYear()) + pad(endDt.getMonth() + 1) + pad(endDt.getDate());
+ const datesParam = startYmd + '/' + endYmd;
+
+ const location = (vendor && vendor.address) ? vendor.address : '';
+
+ const detailLines = [];
+ if (item.provider) {
+ const phoneSuffix = (vendor && vendor.phone) ? ' (' + vendor.phone + ')' : '';
+ detailLines.push('Provider: ' + item.provider + phoneSuffix);
+ } else if (vendor && vendor.phone) {
+ detailLines.push('Phone: ' + vendor.phone);
+ }
+ if (item.notes) {
+ detailLines.push('Notes: ' + item.notes);
+ }
+ if (item.mileageInterval != null || item.lastMileage != null) {
+ const mileageBits = [];
+ if (item.lastMileage != null) mileageBits.push('Last: ' + Number(item.lastMileage).toLocaleString() + ' mi');
+ if (item.mileageInterval != null) mileageBits.push('Interval: ' + Number(item.mileageInterval).toLocaleString() + ' mi');
+ if (item.lastMileage != null && item.mileageInterval != null) {
+ mileageBits.push('Next: ' + (Number(item.lastMileage) + Number(item.mileageInterval)).toLocaleString() + ' mi');
+ }
+ detailLines.push('Mileage: ' + mileageBits.join(' | '));
+ }
+
+ let url = baseUrl +
+ '?action=TEMPLATE' +
+ '&text=' + encodeURIComponent(title) +
+ '&dates=' + encodeURIComponent(datesParam);
+ if (location) {
+ url += '&location=' + encodeURIComponent(location);
+ }
+ if (detailLines.length) {
+ url += '&details=' + encodeURIComponent(detailLines.join('\n'));
+ }
+ return url;
+ }
+
+ function dueProgressHtml(item) {
+ const sLower = (item.status || '').trim().toLowerCase();
+ if (sLower === 'as needed') return '';
+
+ const lastDone = parseYmdLocal_(item.lastDoneDate);
+ const nextDue = parseYmdLocal_(item.nextDueDate);
+ const hasValidRange = Boolean(lastDone && nextDue && nextDue.getTime() > lastDone.getTime());
+
+ if (!hasValidRange && sLower !== 'snoozed') return '';
+
+ const today = parseYmdLocal_(state.data.meta.today || getTodayLocal()) || new Date();
+ const todayMs = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+
+ let pct = 100;
+ if (hasValidRange) {
+ const lastMs = lastDone.getTime();
+ const nextMs = nextDue.getTime();
+ const rawPct = ((todayMs - lastMs) / (nextMs - lastMs)) * 100;
+ pct = Math.max(0, Math.min(100, rawPct));
+ }
+
+ let fillColor = '#16A34A';
+ if (sLower === 'overdue') fillColor = '#DC2626';
+ else if (sLower === 'due soon') fillColor = '#D97706';
+ else if (sLower === 'scheduled') fillColor = '#2563EB';
+ else if (sLower === 'snoozed') fillColor = '#64748B';
+
+ let label = '';
+ if (sLower === 'scheduled') {
+ const schedFormatted = formatMonthDay_(item.scheduled);
+ label = schedFormatted ? `Scheduled: ${schedFormatted}` : 'Scheduled';
+ } else if (sLower === 'snoozed') {
+ const snoozeFormatted = formatMonthDay_(item.snoozeUntil);
+ label = snoozeFormatted ? `Snoozed until ${snoozeFormatted}` : 'Snoozed';
+ } else {
+ const diffDays = Math.round((nextDue.getTime() - todayMs) / 86400000);
+ if (diffDays < 0) label = `Overdue ${Math.abs(diffDays)}d`;
+ else if (diffDays === 0) label = 'Due today';
+ else label = `Due in ${diffDays}d`;
+ }
+
+ return `
+ <div class="due-progress-row">
+ <div class="due-progress-track">
+ <div class="due-progress-fill" style="width:${pct.toFixed(1)}%;background:${fillColor};"></div>
+ </div>
+ <span class="due-progress-label">${escapeHtml(label)}</span>
+ </div>
+ `;
+ }
+
+ let state = {
+ data: { items: [], logs: [], projects: [], vendors: [], assets: [], meta: { categories: [], assets: [], priorities: [], projectStatuses: [] } },
+ activeTab: 'items',
+ selectedOwners: new Set(),
+ ownerFilterInitialized: false,
+ selectedCategories: {},
+ categoryFilterInitialized: {}
+ };
+
+ const chatState = {
+ isOpen: false,
+ isLoading: false,
+ history: [],
+ pendingActions: {}
+ };
+
+ 
+ function hasDirtyModalForm_(modalEl) {
+   const form = modalEl && modalEl.querySelector('form');
+   if (!form || !modalEl.dataset.initialFormState) return false;
+   return serializeFormState_(form) !== modalEl.dataset.initialFormState;
+ }
+ function serializeFormState_(form) {
+   const vals = [];
+   form.querySelectorAll('input, select, textarea').forEach(el => {
+     if (el.type === 'checkbox' || el.type === 'radio') vals.push(el.checked ? '1' : '0');
+     else vals.push(String(el.value || ''));
+   });
+   return vals.join('|');
+ }
+ function requestCloseModal(id) {
+   const el = document.getElementById(id);
+   if (!el) return;
+   if (hasDirtyModalForm_(el)) {
+     if (!window.confirm('Discard unsaved changes?')) return;
+   }
+   closeModal(id);
+ }
+ document.addEventListener('keydown', e => {
+   if (e.key === 'Escape' || e.key === 'Esc') {
+     const openModals = document.querySelectorAll('.modal-backdrop.open');
+     if (openModals.length) {
+       const topModal = openModals[openModals.length - 1];
+       requestCloseModal(topModal.id);
+       return;
+     }
+     if (typeof chatState !== 'undefined' && chatState.isOpen) {
+       toggleChatDrawer(false);
+     }
+   }
+ });
+
+ function setupShowAllDatalistOptions_() {
+   const clearForAll = e => {
+     const el = e.target;
+     if (!el || el.tagName !== 'INPUT' || !el.getAttribute('list')) return;
+     if (el.value !== '' && el.dataset.prevListVal === undefined) {
+       el.dataset.prevListVal = el.value;
+       el.value = '';
+     }
+   };
+   document.addEventListener('pointerdown', clearForAll, true);
+   document.addEventListener('focusin', clearForAll);
+   document.addEventListener('input', e => {
+     const el = e.target;
+     if (!el || el.tagName !== 'INPUT' || !el.getAttribute('list')) return;
+     if (el.value !== '') {
+       delete el.dataset.prevListVal;
+     }
+   });
+   document.addEventListener('focusout', e => {
+     const el = e.target;
+     if (!el || el.tagName !== 'INPUT' || !el.getAttribute('list')) return;
+     if (el.value === '' && el.dataset.prevListVal !== undefined) {
+       el.value = el.dataset.prevListVal;
+       delete el.dataset.prevListVal;
+     }
+   });
+ }
+
+ function isVehicleCategory_(cat) {
+ return String(cat || '').trim().toLowerCase() === 'vehicle';
+ }
+
+ function isVehicleAssetName_(name) {
+ const n = String(name || '').trim().toLowerCase();
+ if (!n) return false;
+ const assets = (state.data && state.data.assets) || [];
+ return assets.some(a =>
+ String(a.name || '').trim().toLowerCase() === n &&
+ String(a.type || '').trim().toLowerCase() === 'vehicle'
+ );
+ }
+
+ function updateItemCategoryFields(explicitCat) {
+ const catEl = document.getElementById('aiCategory');
+ const raw = explicitCat !== undefined
+ ? explicitCat
+ : (catEl ? (catEl.value || catEl.dataset.prevListVal || '') : '');
+ const showMileage = isVehicleCategory_(raw);
+ const intGrp = document.getElementById('aiMileageIntGroup');
+ const lastGrp = document.getElementById('aiLastMileageGroup');
+ if (intGrp) intGrp.style.display = showMileage ? '' : 'none';
+ if (lastGrp) lastGrp.style.display = showMileage ? '' : 'none';
+ }
+
+ function updateLogMileageField(prefix, explicitAsset) {
+ const assetEl = document.getElementById(prefix + 'Asset');
+ const raw = explicitAsset !== undefined
+ ? explicitAsset
+ : (assetEl ? (assetEl.value || assetEl.dataset.prevListVal || '') : '');
+ const showMileage = isVehicleAssetName_(raw);
+ const grp = document.getElementById(prefix + 'MileageGroup');
+ if (grp) grp.style.display = showMileage ? '' : 'none';
+ }
+
+ document.addEventListener('DOMContentLoaded', () => {
+ setupShowAllDatalistOptions_();
+ loadData(false);
+ });
+
+ function loadData(showToastMsg) {
+ google.script.run
+ .withSuccessHandler(res => {
+ try {
+ if (!res || !Array.isArray(res.items)) {
+ throw new Error('Invalid response from server.');
+ }
+ state.data = res;
+ initDefaultOwnerSelection_(res);
+ populateSelectors();
+ renderAll();
+ const activeUser = (res.meta && res.meta.activeUser) || {};
+ const activeName = activeUser.name || activeUser.email || '';
+ const greetingEl = document.getElementById('headerGreeting');
+ if (greetingEl) {
+ if (activeName) {
+ greetingEl.textContent = `Hello, ${activeName}!`;
+ greetingEl.hidden = false;
+ } else {
+ greetingEl.textContent = '';
+ greetingEl.hidden = true;
+ }
+ }
+ document.getElementById('subtitleText').textContent = `${res.items.length} active tasks`;
+ if (showToastMsg) showToast('Synced with Google Sheet');
+ } catch (err) {
+ const msg = (err && err.message) ? err.message : String(err || 'Unknown load error');
+ document.getElementById('itemsList').innerHTML =
+ `<div class="empty-state">${escapeHtml(msg)}</div>`;
+ document.getElementById('subtitleText').textContent = 'Load error';
+ showToast(msg, true);
+ }
+ })
+ .withFailureHandler(err => {
+ const msg = (err && err.message) ? err.message : String(err || 'Could not load data');
+ document.getElementById('itemsList').innerHTML =
+ `<div class="empty-state">${escapeHtml(msg)}</div>`;
+ document.getElementById('subtitleText').textContent = 'Sync error';
+ showToast(msg, true);
+ })
+ .getDashboardData();
+ }
+
+ function switchTab(tab) {
+ state.activeTab = tab;
+ ['items', 'log', 'projects', 'vendors', 'assets'].forEach(name => {
+ document.getElementById(`view-${name}`).style.display = name === tab ? 'block' : 'none';
+ });
+ document.querySelectorAll('.nav-btn').forEach(btn => {
+ btn.classList.toggle('active', btn.dataset.tab === tab);
+ });
+ const addLabels = { items: '+ Task', log: '+ Log', projects: '+ Project', vendors: '+ Vendor', assets: '+ Asset' };
+ document.getElementById('headerAddBtn').textContent = addLabels[tab] || '+ Add';
+ window.scrollTo({ top: 0, behavior: 'instant' });
+ }
+
+ function openContextualAdd() {
+ if (state.activeTab === 'log') {
+ document.getElementById('addLogForm').reset();
+ document.getElementById('alCategory').value = '';
+ document.getElementById('alOwner').value = (state.data.meta && state.data.meta.activeUser && state.data.meta.activeUser.name) || 'Household';
+ document.getElementById('alDateDone').value = state.data.meta.today || getTodayLocal();
+ const fileInput = document.getElementById('alReceiptFile');
+ if (fileInput) fileInput.value = '';
+ const statusEl = document.getElementById('alUploadStatus');
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ updateLogMileageField('al', '');
+ openModal('addLogModal');
+ } else if (state.activeTab === 'projects') {
+ document.getElementById('addProjectForm').reset();
+ document.getElementById('apRowNumber').value = '';
+ document.getElementById('apModalTitle').textContent = 'Add Project';
+ document.getElementById('apSaveBtn').textContent = 'Add Project';
+ const apJAdd = document.getElementById('apJournalBtn'); if (apJAdd) apJAdd.style.display = 'none';
+ openModal('addProjectModal');
+ } else if (state.activeTab === 'assets') {
+ document.getElementById('addAssetForm').reset();
+ document.getElementById('asRowNumber').value = '';
+ document.getElementById('asModalTitle').textContent = 'Add Asset';
+ document.getElementById('asSaveBtn').textContent = 'Add Asset';
+ document.getElementById('asType').value = 'Vehicle';
+ renderAssetDynamicFields('Vehicle', {}, '');
+ openModal('addAssetModal');
+ } else if (state.activeTab === 'vendors') {
+ document.getElementById('addVendorForm').reset();
+ document.getElementById('avRowNumber').value = '';
+ document.getElementById('avModalTitle').textContent = 'Add Preferred Vendor';
+ document.getElementById('avSaveBtn').textContent = 'Add Vendor';
+ openModal('addVendorModal');
+ } else {
+ document.getElementById('addItemForm').reset();
+ document.getElementById('aiRowNumber').value = '';
+ document.getElementById('aiModalTitle').textContent = 'Add Task';
+ document.getElementById('aiSaveBtn').textContent = 'Add Task';
+ const aiMdAdd = document.getElementById('aiMarkDoneBtn'); if (aiMdAdd) aiMdAdd.style.display = 'none';
+ document.getElementById('aiOwner').value = (state.data.meta && state.data.meta.activeUser && state.data.meta.activeUser.name) || 'Household';
+ document.getElementById('aiAsset').value = '';
+ document.getElementById('aiIntervalNum').value = '';
+ document.getElementById('aiIntervalUnit').value = 'Months';
+ document.getElementById('aiRecurrenceBasis').value = 'Last Done Date';
+ document.getElementById('aiNextDue').value = '';
+ document.getElementById('aiLastDone').value = '';
+ updateItemCategoryFields('');
+ openModal('addItemModal');
+ }
+ }
+
+ function getUniqueSortedValues(values) {
+ return Array.from(new Set(
+ (values || []).map(v => String(v || '').trim()).filter(Boolean)
+ )).sort((a, b) => a.localeCompare(b));
+ }
+
+ function populateFilterSelect(selectId, allLabel, values) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return [];
+ const prev = sel.value;
+ const unique = getUniqueSortedValues(values);
+ sel.innerHTML = `<option value="All">${escapeHtml(allLabel)}</option>` +
+ unique.map(v => `<option value="${escapeAttr(v)}">${escapeHtml(v)}</option>`).join('');
+ sel.value = unique.includes(prev) ? prev : 'All';
+ return unique;
+ }
+
+ function getAvailableCategories_(selectId) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return [];
+ return Array.from(sel.options)
+ .map(o => o.value)
+ .filter(v => v && v !== 'All');
+ }
+
+ function ensureCategoryFilterInitialized_(selectId) {
+ if (state.categoryFilterInitialized[selectId]) return;
+ const categories = getAvailableCategories_(selectId);
+ if (!categories.length) return;
+ state.selectedCategories[selectId] = new Set(categories.map(c => c.toLowerCase()));
+ state.categoryFilterInitialized[selectId] = true;
+ }
+
+ function isAllCategoriesSelected_(selectId) {
+ ensureCategoryFilterInitialized_(selectId);
+ const categories = getAvailableCategories_(selectId);
+ const selSet = state.selectedCategories[selectId];
+ if (!categories.length || !selSet) return true;
+ return categories.every(c => selSet.has(c.toLowerCase()));
+ }
+
+ function isCategorySelected_(selectId, category) {
+ ensureCategoryFilterInitialized_(selectId);
+ const selSet = state.selectedCategories[selectId];
+ if (!selSet || isAllCategoriesSelected_(selectId)) return true;
+ const key = String(category || '').trim().toLowerCase();
+ return selSet.has(key);
+ }
+
+ function syncCategorySelectValue_(selectId) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return;
+ const categories = getAvailableCategories_(selectId);
+ const selSet = state.selectedCategories[selectId] || new Set();
+ const active = categories.filter(c => selSet.has(c.toLowerCase()));
+ sel.value = (active.length === 1) ? active[0] : 'All';
+ }
+
+ function selectAllCategories(selectId, renderFn) {
+ const categories = getAvailableCategories_(selectId);
+ state.selectedCategories[selectId] = new Set(categories.map(c => c.toLowerCase()));
+ state.categoryFilterInitialized[selectId] = true;
+ syncCategorySelectValue_(selectId);
+ if (typeof renderFn === 'function') renderFn();
+ }
+
+ function toggleCategoryFilter(selectId, category, renderFn) {
+ ensureCategoryFilterInitialized_(selectId);
+ if (!state.selectedCategories[selectId]) state.selectedCategories[selectId] = new Set();
+ const key = String(category || '').trim().toLowerCase();
+ if (!key) return;
+ if (state.selectedCategories[selectId].has(key)) {
+ state.selectedCategories[selectId].delete(key);
+ } else {
+ state.selectedCategories[selectId].add(key);
+ }
+ syncCategorySelectValue_(selectId);
+ if (typeof renderFn === 'function') renderFn();
+ }
+
+ function syncCategoryFilterFromSelect_(selectId, renderFn) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return;
+ const categories = getAvailableCategories_(selectId);
+ if (sel.value === 'All' || !sel.value) {
+ state.selectedCategories[selectId] = new Set(categories.map(c => c.toLowerCase()));
+ } else {
+ state.selectedCategories[selectId] = new Set([sel.value.toLowerCase()]);
+ }
+ state.categoryFilterInitialized[selectId] = true;
+ if (typeof renderFn === 'function') renderFn();
+ }
+
+ function renderCategoryPills(barId, selectId, renderFnName) {
+ const bar = document.getElementById(barId);
+ const sel = document.getElementById(selectId);
+ if (!bar || !sel) return;
+
+ ensureCategoryFilterInitialized_(selectId);
+ const categories = getAvailableCategories_(selectId);
+ const allOn = isAllCategoriesSelected_(selectId);
+ const selSet = state.selectedCategories[selectId] || new Set();
+
+ const allPill = `<button type="button" class="cat-filter-pill${allOn ? ' active' : ''}" aria-pressed="${allOn}" onclick="selectAllCategories('${escapeAttr(selectId)}', ${renderFnName})">${CATEGORY_META.default.svg}<span>All</span></button>`;
+
+ const catPills = categories.map(cat => {
+ const meta = getCategoryMeta(cat);
+ const isActive = selSet.has(cat.toLowerCase());
+ const style = `--cat-bg:${meta.bg};--cat-color:${meta.color};--cat-dark-bg:${meta.darkBg};--cat-dark-color:${meta.darkColor};`;
+ return `<button type="button" class="cat-filter-pill${isActive ? ' active' : ''}" aria-pressed="${isActive}" style="${style}" onclick="toggleCategoryFilter('${escapeAttr(selectId)}', '${escapeAttr(cat)}', ${renderFnName})">${meta.svg}<span>${escapeHtml(cat)}</span></button>`;
+ }).join('');
+
+ bar.innerHTML = allPill + catPills;
+ }
+
+ function selectCategoryPill(selectId, category, renderFn) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return;
+ sel.value = (sel.value === category && category !== 'All') ? 'All' : category;
+ if (typeof renderFn === 'function') renderFn();
+ }
+
+ function populateDatalist(listId, values) {
+ const dl = document.getElementById(listId);
+ if (!dl) return;
+ const unique = getUniqueSortedValues(values);
+ dl.innerHTML = unique.map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
+ }
+
+ function populateSelectors() {
+ const items = state.data.items || [];
+ const logs = state.data.logs || [];
+ const projects = state.data.projects || [];
+ const vendors = state.data.vendors || [];
+
+ // Items page filters
+ populateFilterSelect('filterCategory', 'All Categories', items.map(it => it.category));
+ populateFilterSelect('filterStatus', 'All Statuses', [...items.map(it => it.status), 'Scheduled', 'Snoozed']);
+ populateFilterSelect('filterAsset', 'All Who / Assets', items.map(it => it.whoAsset));
+ populateFilterSelect('filterProvider', 'All Providers', items.map(it => it.provider));
+
+ // Log page filters
+ populateFilterSelect('filterLogTask', 'All Tasks', logs.map(l => l.task));
+ populateFilterSelect('filterLogAsset', 'All Who / Assets', logs.map(l => l.whoAsset));
+ populateFilterSelect('filterLogProvider', 'All Providers', logs.map(l => l.provider));
+ populateFilterSelect('filterLogCategory', 'All Categories', logs.map(l => l.category));
+ populateFilterSelect('filterLogYear', 'All Years', logs.map(l => (l.dateDone || '').slice(0, 4)));
+
+ // Projects page filters
+ populateFilterSelect('filterProjectCategory', 'All Categories', projects.map(p => p.category));
+ populateFilterSelect('filterProjectStatus', 'All Statuses', projects.map(p => p.status));
+ populateFilterSelect('filterProjectPriority', 'All Priorities', projects.map(p => p.priority));
+
+ // Vendors page filters
+ populateFilterSelect('filterVendorCategory', 'All Categories', vendors.map(v => v.category));
+ populateFilterSelect('filterVendorService', 'All Services', vendors.map(v => v.service));
+ populateFilterSelect('filterAssetType', 'All Types', ASSET_TYPES);
+
+ // Combined modal datalists across all tabs
+ populateDatalist('categoryOptions', [
+ ...items.map(it => it.category),
+ ...projects.map(p => p.category),
+ ...vendors.map(v => v.category)
+ ]);
+
+ populateDatalist('assetOptions', [
+ ...(state.data.assets || []).map(a => a.name),
+ ...items.map(it => it.whoAsset),
+ ...logs.map(l => l.whoAsset)
+ ]);
+
+ populateDatalist('vendorOptions', [
+ ...vendors.map(v => v.name),
+ ...items.map(it => it.provider),
+ ...logs.map(l => l.provider)
+ ]);
+
+ populateDatalist('priorityOptions', projects.map(p => p.priority));
+ populateDatalist('projectStatusOptions', projects.map(p => p.status));
+ populateDatalist('serviceOptions', vendors.map(v => v.service));
+ const ownerVals = ['Household', 'Don', 'Jessica', ...items.map(it => it.owner)];
+ populateDatalist('ownerOptions', ownerVals);
+ const aiAssetSel = document.getElementById('aiAsset');
+ if (aiAssetSel) {
+   const prevAsset = aiAssetSel.value;
+   const assetNames = getUniqueSortedValues((state.data.assets || []).map(a => a.name));
+   aiAssetSel.innerHTML = '<option value="">None</option>' + assetNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join('');
+   aiAssetSel.value = assetNames.includes(prevAsset) ? prevAsset : '';
+ }
+ }
+
+ function toggleStatusFilter(status) {
+ const sel = document.getElementById('filterStatus');
+ const target = (sel.value === status && status !== 'All') ? 'All' : status;
+ const hasOption = Array.from(sel.options).some(opt => opt.value === target);
+ sel.value = hasOption ? target : 'All';
+ renderItems();
+ }
+
+ function renderAll() {
+ renderItems();
+ renderLogs();
+ renderProjects();
+ renderVendors();
+ renderAssets();
+ }
+
+ function getVendorMap() {
+ const map = {};
+ (state.data.vendors || []).forEach(v => {
+ map[(v.name || '').trim().toLowerCase()] = v;
+ });
+ return map;
+ }
+
+ function editButtonHtml(type, rowNumber, label) {
+ return `
+ <button type="button" class="btn btn-icon" onclick="openEdit('${escapeAttr(type)}', ${rowNumber})" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M12 20h9"></path>
+ <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+ </svg>
+ </button>
+ `;
+ }
+
+ function trashButtonHtml(type, rowNumber, label) {
+ return `
+ <button type="button" class="btn btn-danger-icon" onclick="confirmDelete('${escapeAttr(type)}', ${rowNumber})" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <polyline points="3 6 5 6 21 6"></polyline>
+ <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+ <path d="M10 11v6"></path>
+ <path d="M14 11v6"></path>
+ <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+ </svg>
+ </button>
+ `;
+ }
+
+ function cardIconActionsHtml(type, rowNumber, editLabel, deleteLabel) {
+ return `
+ <div class="card-actions-right">
+ ${editButtonHtml(type, rowNumber, editLabel)}
+ ${trashButtonHtml(type, rowNumber, deleteLabel)}
+ </div>
+ `;
+ }
+
+ let upNextCollapsed = false;
+ function toggleUpNextStrip() {
+ upNextCollapsed = !upNextCollapsed;
+ const el = document.getElementById('upNextStrip');
+ if (el) el.classList.toggle('collapsed', upNextCollapsed);
+ }
+ function renderUpNextStrip() {
+ const strip = document.getElementById('upNextStrip');
+ if (!strip) return;
+ const items = (state.data && state.data.items) || [];
+ const todayStr = (state.data && state.data.meta && state.data.meta.today) || getTodayLocal();
+ const todayDt = parseYmdLocal_(todayStr) || new Date();
+ const todayMs = new Date(todayDt.getFullYear(), todayDt.getMonth(), todayDt.getDate()).getTime();
+ const cutoffMs = todayMs + (30 * 86400000);
+ const ownerFilterActive = !isAllOwnersSelected_();
+ const catFilterActive = !isAllCategoriesSelected_('filterCategory');
+ const assetFilter = (document.getElementById('filterAsset') && document.getElementById('filterAsset').value) || 'All';
+ const providerFilter = (document.getElementById('filterProvider') && document.getElementById('filterProvider').value) || 'All';
+ const upcoming = items
+ .map(it => {
+ const sLower = (it.status || '').trim().toLowerCase();
+ if (sLower !== 'scheduled' && sLower !== 'due soon') return null;
+ if (ownerFilterActive) {
+ const rowOwner = String(it.owner || '').trim();
+ const fallbackWho = String(it.whoAsset || '').trim();
+ const effectiveOwner = rowOwner || (['Don', 'Jessica', 'Household'].includes(fallbackWho) ? fallbackWho : 'Household');
+ if (!state.selectedOwners.has(effectiveOwner.toLowerCase())) return null;
+ }
+ if (catFilterActive && !isCategorySelected_('filterCategory', it.category)) return null;
+ if (assetFilter !== 'All' && (it.whoAsset || '').trim() !== assetFilter) return null;
+ if (providerFilter !== 'All' && (it.provider || '').trim() !== providerFilter) return null;
+ const targetStr = it.scheduled || it.nextDueDate;
+ const targetDt = parseYmdLocal_(targetStr);
+ if (!targetDt) return null;
+ const targetMs = targetDt.getTime();
+ if (targetMs < todayMs || targetMs > cutoffMs) return null;
+ return { item: it, targetStr, targetMs, isScheduled: sLower === 'scheduled' };
+ })
+ .filter(Boolean)
+ .sort((a, b) => a.targetMs - b.targetMs);
+ if (!upcoming.length) {
+ strip.style.display = 'none';
+ strip.innerHTML = '';
+ return;
+ }
+ strip.style.display = 'block';
+ strip.classList.toggle('collapsed', upNextCollapsed);
+ const rowsHtml = upcoming.map(({ item, targetStr, targetMs, isScheduled }) => {
+ const diffDays = Math.round((targetMs - todayMs) / 86400000);
+ const whenText = diffDays === 0 ? 'Today' : (diffDays === 1 ? 'Tomorrow' : `In ${diffDays}d`);
+ const badgeClass = isScheduled ? 'scheduled' : 'duesoon';
+ const metaText = [item.whoAsset, item.provider].filter(Boolean).join(' • ') || item.category || '';
+ return `
+ <div class="upnext-row card-clickable" onclick="openEdit('item', ${item.rowNumber})">
+ <div class="upnext-row-main">
+ <strong>${escapeHtml(item.task)}</strong>
+ ${metaText ? `<span>${escapeHtml(metaText)}</span>` : ''}
+ </div>
+ <span class="badge ${badgeClass} upnext-row-date">${escapeHtml(formatMonthDay_(targetStr))} • ${escapeHtml(whenText)}</span>
+ </div>
+ `;
+ }).join('');
+ strip.innerHTML = `
+ <button type="button" class="upnext-header" onclick="toggleUpNextStrip()">
+ <span class="upnext-header-left">
+ <span>Next 30 Days</span>
+ <span class="upnext-count">${upcoming.length}</span>
+ </span>
+ <span class="upnext-chevron" aria-hidden="true">▼</span>
+ </button>
+ <div class="upnext-body">${rowsHtml}</div>
+ `;
+ }
+
+ const MILEAGE_WARN_THRESHOLD = 500;
+ function getTrackedVehicles_() {
+ const assets = (state.data && state.data.assets) || [];
+ return assets.filter(a => String(a.type || '').toLowerCase() === 'vehicle' && a.name).map(a => a.name);
+ }
+ function renderOdometerStrip() {
+ const strip = document.getElementById('odometerStrip');
+ if (!strip) return;
+ const odometers = (state.data && state.data.meta && state.data.meta.odometers) || {};
+ const assetFilter = document.getElementById('filterAsset').value;
+ const catFilterActive = !isAllCategoriesSelected_('filterCategory');
+ const trackedVehicles = getTrackedVehicles_();
+ let vehiclesToShow = trackedVehicles;
+ if (assetFilter !== 'All') {
+ vehiclesToShow = trackedVehicles.filter(v => v === assetFilter);
+ } else if (catFilterActive && !isCategorySelected_('filterCategory', 'Vehicle')) {
+ vehiclesToShow = [];
+ }
+ if (!vehiclesToShow.length) {
+ strip.style.display = 'none';
+ strip.innerHTML = '';
+ return;
+ }
+ strip.style.display = 'grid';
+ strip.innerHTML = vehiclesToShow.map((name, idx) => {
+ const val = odometers[name] != null ? odometers[name] : '';
+ const subText = val !== '' ? `Current: ${Number(val).toLocaleString()} mi` : 'Set odometer';
+ return `
+ <div class="odometer-card">
+ <div class="odometer-meta">
+ <strong>${escapeHtml(name)}</strong>
+ <span>${escapeHtml(subText)}</span>
+ </div>
+ <div class="odometer-controls">
+ <input id="odo-input-${idx}" type="number" inputmode="numeric" placeholder="Miles" value="${escapeAttr(val)}" />
+ <button type="button" class="btn btn-secondary" id="odo-save-${idx}" onclick="saveVehicleOdometer('${escapeAttr(name)}', ${idx})">Save</button>
+ </div>
+ </div>
+ `;
+ }).join('');
+ }
+ function saveVehicleOdometer(assetName, rowNumber) {
+ const input = document.getElementById(`odo-input-${rowNumber}`);
+ const btn = document.getElementById(`odo-save-${rowNumber}`);
+ const rawVal = input ? input.value : '';
+ if (btn) {
+ btn.disabled = true;
+ btn.textContent = '...';
+ }
+ google.script.run
+ .withSuccessHandler(res => {
+ if (btn) {
+ btn.disabled = false;
+ btn.textContent = 'Save';
+ }
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ showToast(rawVal ? `Updated ${assetName} mileage` : `Cleared ${assetName} mileage`);
+ })
+ .withFailureHandler(err => {
+ if (btn) {
+ btn.disabled = false;
+ btn.textContent = 'Save';
+ }
+ showToast((err && err.message) ? err.message : 'Could not save odometer', true);
+ })
+ .setVehicleOdometer(assetName, rawVal);
+ }
+ function getMileageAlertHtml(item) {
+ if (item.lastMileage == null || item.mileageInterval == null) return '';
+ const odometers = (state.data && state.data.meta && state.data.meta.odometers) || {};
+ const currentMi = odometers[(item.whoAsset || '').trim()];
+ if (currentMi == null || currentMi === '') return '';
+ const nextMi = Number(item.lastMileage) + Number(item.mileageInterval);
+ const remaining = nextMi - Number(currentMi);
+ if (remaining <= 0) {
+ return `<span class="badge mileage-overdue">Mileage Overdue (${Math.abs(remaining).toLocaleString()} mi)</span>`;
+ }
+ if (remaining <= MILEAGE_WARN_THRESHOLD) {
+ return `<span class="badge mileage-warn">Due in ${remaining.toLocaleString()} mi</span>`;
+ }
+ return '';
+ }
+
+ 
+    function toggleFilterDrawer(prefix) {
+      const d = document.getElementById(prefix + 'FilterDrawer');
+      if (d) d.classList.toggle('open');
+    }
+    function updateFilterBadge_(prefix, ids) {
+      const b = document.getElementById(prefix + 'FilterBadge');
+      const btn = document.getElementById(prefix + 'FilterToggle');
+      if (!b || !btn) return;
+      const n = ids.reduce((a, id) => {
+        if (state.categoryFilterInitialized && state.categoryFilterInitialized[id]) {
+          return a + (isAllCategoriesSelected_(id) ? 0 : 1);
+        }
+        const el = document.getElementById(id);
+        return a + (el && el.value && el.value !== 'All' ? 1 : 0);
+      }, 0);
+      b.textContent = String(n);
+      b.style.display = n > 0 ? 'inline-flex' : 'none';
+      btn.classList.toggle('has-filters', n > 0);
+    }
+
+    function getOrderedOwners_() {
+ const items = (state.data && state.data.items) || [];
+ const seen = new Map();
+ ['Household', 'Don', 'Jessica', ...items.map(it => it.owner)].forEach(raw => {
+ const clean = String(raw || '').trim();
+ if (!clean) return;
+ const key = clean.toLowerCase();
+ if (!seen.has(key)) seen.set(key, clean);
+ });
+ const users = Array.from(seen.entries())
+ .filter(([key]) => key !== 'household')
+ .map(([, label]) => label)
+ .sort((a, b) => a.localeCompare(b));
+ const householdLabel = seen.get('household') || 'Household';
+ return [householdLabel, ...users];
+ }
+
+ function initDefaultOwnerSelection_(res) {
+ if (state.ownerFilterInitialized) return;
+ const owners = getOrderedOwners_();
+ state.selectedOwners = new Set(['household']);
+ const activeName = String((res && res.meta && res.meta.activeUser && res.meta.activeUser.name) || '').trim().toLowerCase();
+ if (activeName && owners.some(o => o.toLowerCase() === activeName)) {
+ state.selectedOwners.add(activeName);
+ }
+ state.ownerFilterInitialized = true;
+ }
+
+ function isAllOwnersSelected_() {
+ const owners = getOrderedOwners_();
+ return owners.length > 0 && owners.every(o => state.selectedOwners.has(o.toLowerCase()));
+ }
+
+ function selectAllOwners() {
+ getOrderedOwners_().forEach(o => state.selectedOwners.add(o.toLowerCase()));
+ renderItems();
+ }
+
+ function toggleOwnerFilter(owner) {
+ const key = String(owner || '').trim().toLowerCase();
+ if (!key) return;
+ if (state.selectedOwners.has(key)) {
+ state.selectedOwners.delete(key);
+ } else {
+ state.selectedOwners.add(key);
+ }
+ renderItems();
+ }
+
+ function renderOwnerPills_() {
+ const bar = document.getElementById('itemOwnerPills');
+ if (!bar) return;
+ const owners = getOrderedOwners_();
+ const allOn = isAllOwnersSelected_();
+ const allBtn = `<button type="button" class="cat-filter-pill${allOn ? ' active' : ''}" aria-pressed="${allOn}" onclick="selectAllOwners()"><span>All</span></button>`;
+ const ownerBtns = owners.map(o => {
+ const isOn = state.selectedOwners.has(o.toLowerCase());
+ return `<button type="button" class="cat-filter-pill${isOn ? ' active' : ''}" aria-pressed="${isOn}" onclick="toggleOwnerFilter('${escapeAttr(o)}')"><span>${escapeHtml(o)}</span></button>`;
+ }).join('');
+ bar.innerHTML = allBtn + ownerBtns;
+ }
+ function renderItems() {
+ renderOwnerPills_();
+ renderCategoryPills('itemCategoryPills', 'filterCategory', 'renderItems');
+ renderUpNextStrip();
+
+ const items = state.data.items || [];
+
+ const counts = { Overdue: 0, 'Due Soon': 0, Scheduled: 0, Snoozed: 0, OK: 0, 'As Needed': 0, Total: items.length };
+ items.forEach(it => {
+ const s = it.status || 'As Needed';
+ if (counts[s] !== undefined) counts[s]++;
+ else counts['As Needed']++;
+ });
+
+ document.getElementById('sc-overdue').textContent = counts.Overdue;
+ document.getElementById('sc-duesoon').textContent = counts['Due Soon'];
+ document.getElementById('sc-scheduled').textContent = counts.Scheduled;
+ document.getElementById('sc-snoozed').textContent = counts.Snoozed;
+ document.getElementById('sc-ok').textContent = counts.OK;
+ document.getElementById('sc-asneeded').textContent = counts['As Needed'];
+ document.getElementById('sc-total').textContent = counts.Total;
+
+ const selectedStatus = document.getElementById('filterStatus').value;
+ document.querySelectorAll('.score-card').forEach(card => {
+ card.classList.toggle('active', card.dataset.status === selectedStatus);
+ });
+
+ const q = (document.getElementById('itemSearch').value || '').trim().toLowerCase();
+ const catFilterActive = !isAllCategoriesSelected_('filterCategory');
+ const ownerFilterActive = !isAllOwnersSelected_();
+ const asset = document.getElementById('filterAsset').value;
+ const provider = document.getElementById('filterProvider').value;
+      updateFilterBadge_('item', ['filterCategory', 'filterStatus', 'filterAsset', 'filterProvider']);
+
+ const filtered = items.filter(it => {
+ if (catFilterActive && !isCategorySelected_('filterCategory', it.category)) return false;
+ if (selectedStatus !== 'All' && (it.status || '').trim() !== selectedStatus) return false;
+ if (ownerFilterActive) {
+   const effectiveOwner = String(it.owner || '').trim() || 'Household';
+   if (!state.selectedOwners.has(effectiveOwner.toLowerCase())) return false;
+ }
+ if (asset !== 'All' && (it.whoAsset || '').trim() !== asset) return false;
+ if (provider !== 'All' && (it.provider || '').trim() !== provider) return false;
+ if (q) {
+ const blob = `${it.task} ${it.category} ${it.whoAsset} ${it.provider} ${it.notes}`.toLowerCase();
+ if (!blob.includes(q)) return false;
+ }
+ return true;
+ });
+
+ // Sort by status urgency, then nextDueDate
+ const rank = { Overdue: 0, 'Due Soon': 1, Scheduled: 2, Snoozed: 3, OK: 4, 'As Needed': 5 };
+ filtered.sort((a, b) => {
+ const ra = rank[a.status] !== undefined ? rank[a.status] : 6;
+ const rb = rank[b.status] !== undefined ? rank[b.status] : 6;
+ if (ra !== rb) return ra - rb;
+ return (a.nextDueDate || '9999-12-31').localeCompare(b.nextDueDate || '9999-12-31');
+ });
+
+ const container = document.getElementById('itemsList');
+ if (!filtered.length) {
+ container.innerHTML = '<div class="empty-state">No matching tasks.</div>';
+ return;
+ }
+
+ const vendorMap = getVendorMap();
+ container.innerHTML = filtered.map(it => {
+ const sClass = statusClass(it.status);
+ const sLower = (it.status || '').trim().toLowerCase();
+ const vendor = vendorMap[(it.provider || '').trim().toLowerCase()];
+ const nextMileage = (it.lastMileage != null && it.mileageInterval != null)
+ ? (Number(it.lastMileage) + Number(it.mileageInterval)).toLocaleString()
+ : null;
+
+ const callHref = vendor && vendor.phone ? `tel:${vendor.phone.replace(/[^+\d]/g, '')}` : '';
+ const siteHref = vendor && vendor.website ? safeUrl(vendor.website) : '';
+ const itemHref = safeUrl(it.link);
+ const showCalendarBtn = sLower === 'overdue' || sLower === 'due soon' || sLower === 'scheduled';
+ const calendarHref = showCalendarBtn ? buildCalendarUrl(it, vendor) : '';
+ const showSnoozeBtn = sLower === 'overdue' || sLower === 'due soon';
+ const showUnsnoozeBtn = sLower === 'snoozed';
+
+ return `
+ <article class="card status-border-${sClass} card-clickable" onclick="handleCardClick(event, 'item', ${it.rowNumber})">
+ <div class="card-top">
+ <div class="card-title-wrap">
+ ${categoryBadgeHtml(it.category)}
+ <h3 class="card-title">${escapeHtml(it.task)}</h3>
+ </div>
+ <span class="badge ${sClass}">${escapeHtml(it.status)}</span>
+ </div>
+ <div class="meta-pills">
+ ${it.scheduled ? `<span class="badge scheduled">Scheduled: ${escapeHtml(it.scheduled)}</span>` : ''}
+ ${getMileageAlertHtml(it)}
+ ${(() => { const eff = String(it.owner || '').trim() || (['Don','Jessica','Household'].includes(String(it.whoAsset||'').trim()) ? String(it.whoAsset||'').trim() : ''); return eff ? `<span class="pill">${escapeHtml(eff)}</span>` : ''; })()}
+ ${it.whoAsset ? `<span class="pill">${escapeHtml(it.whoAsset)}</span>` : ''}
+ ${it.category ? `<span class="pill">${escapeHtml(it.category)}</span>` : ''}
+ ${it.interval ? `<span class="pill">Every ${escapeHtml(it.interval)}</span>` : ''}
+ ${it.interval && it.recurrenceBasis === 'Previous Due Date' ? '<span class="pill">From Due Date</span>' : ''}
+ ${it.mileageInterval != null ? `<span class="pill">${Number(it.mileageInterval).toLocaleString()} mi</span>` : ''}
+ </div>
+ ${dueProgressHtml(it)}
+ <div class="detail-grid">
+ <div>Next Due: <strong>${escapeHtml(it.nextDueDate || '—')}</strong></div>
+ <div>Last Done: <strong>${escapeHtml(it.lastDoneDate || '—')}</strong></div>
+ ${it.provider ? `<div>Vendor: <strong>${escapeHtml(it.provider)}</strong></div>` : ''}
+ ${it.costEstimate != null ? `<div>Est. Cost: <strong>$${Number(it.costEstimate).toFixed(0)}</strong></div>` : ''}
+ ${it.lastMileage != null ? `<div>Last Mi: <strong>${Number(it.lastMileage).toLocaleString()}</strong></div>` : ''}
+ ${nextMileage ? `<div>Next Mi: <strong>${nextMileage}</strong></div>` : ''}
+ </div>
+ ${it.notes ? `<div class="notes">${escapeHtml(it.notes)}</div>` : ''}
+ <div class="card-actions">
+ <button class="btn btn-primary" onclick="openMarkDone(${it.rowNumber})">✓ Mark Done</button>
+ <button type="button" class="btn btn-secondary" onclick="toggleScheduleEditor(${it.rowNumber})">${it.scheduled ? 'Edit' : 'Schedule'}</button>
+ ${showSnoozeBtn ? `<button type="button" class="btn btn-secondary" onclick="handleSnoozeItem(${it.rowNumber}, 30, this)">Snooze +30d</button>` : ''}
+ ${showUnsnoozeBtn ? `<button type="button" class="btn btn-secondary" onclick="handleSnoozeItem(${it.rowNumber}, 0, this)">Unsnooze</button>` : ''}
+ ${showCalendarBtn ? `<a class="btn btn-link" href="${escapeAttr(calendarHref)}" target="_blank" rel="noopener" title="Add to Google Calendar">${CALENDAR_ICON_SVG}<span>Calendar</span></a>` : ''}
+ ${callHref ? `<a class="btn btn-call" href="${escapeAttr(callHref)}">📞 Call</a>` : ''}
+ ${siteHref ? `<a class="btn btn-link" href="${escapeAttr(siteHref)}" target="_blank" rel="noopener">Vendor Site</a>` : ''}
+ ${itemHref ? `<a class="btn btn-link" href="${escapeAttr(itemHref)}" target="_blank" rel="noopener">Link</a>` : ''}
+ ${cardIconActionsHtml('item', it.rowNumber, 'Edit task', 'Delete task')}
+ </div>
+ <div id="sched-editor-${it.rowNumber}" class="schedule-editor" style="display:none;">
+ <input id="sched-input-${it.rowNumber}" class="form-control" type="date" value="${escapeAttr(it.scheduled || '')}" />
+ <button type="button" class="btn btn-primary" id="sched-save-${it.rowNumber}" onclick="saveScheduledDate(${it.rowNumber})">Save</button>
+ <button type="button" class="btn btn-secondary" id="sched-clear-${it.rowNumber}" onclick="clearScheduledDate(${it.rowNumber})">Clear</button>
+ </div>
+ </article>
+ `;
+ }).join('');
+ }
+
+ function handleSnoozeItem(rowNumber, days, btnEl) {
+ if (btnEl) btnEl.disabled = true;
+ google.script.run
+ .withSuccessHandler(res => {
+ if (btnEl) btnEl.disabled = false;
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ showToast(days === 0 ? 'Item unsnoozed' : `Snoozed for ${days} days`);
+ })
+ .withFailureHandler(err => {
+ if (btnEl) btnEl.disabled = false;
+ showToast((err && err.message) ? err.message : 'Could not update snooze', true);
+ })
+ .snoozeItem(rowNumber, days);
+ }
+
+ function toggleScheduleEditor(rowNumber) {
+ const el = document.getElementById(`sched-editor-${rowNumber}`);
+ if (!el) return;
+ const isHidden = el.style.display === 'none';
+ el.style.display = isHidden ? 'flex' : 'none';
+ if (isHidden) {
+ const input = document.getElementById(`sched-input-${rowNumber}`);
+ if (input && !input.value) {
+ input.value = state.data.meta.today || getTodayLocal();
+ }
+ }
+ }
+
+ function saveScheduledDate(rowNumber) {
+ const input = document.getElementById(`sched-input-${rowNumber}`);
+ const dateStr = input ? input.value : '';
+ submitScheduledDate(rowNumber, dateStr);
+ }
+
+ function clearScheduledDate(rowNumber) {
+ const input = document.getElementById(`sched-input-${rowNumber}`);
+ if (input) input.value = '';
+ submitScheduledDate(rowNumber, '');
+ }
+
+ function submitScheduledDate(rowNumber, dateStr) {
+ const saveBtn = document.getElementById(`sched-save-${rowNumber}`);
+ const clearBtn = document.getElementById(`sched-clear-${rowNumber}`);
+ if (saveBtn) saveBtn.disabled = true;
+ if (clearBtn) clearBtn.disabled = true;
+
+ google.script.run
+ .withSuccessHandler(res => {
+ if (saveBtn) saveBtn.disabled = false;
+ if (clearBtn) clearBtn.disabled = false;
+ state.data = res;
+ populateSelectors();
+ renderItems();
+ showToast(dateStr ? `Scheduled for ${dateStr}` : 'Scheduled date cleared');
+ })
+ .withFailureHandler(err => {
+ if (saveBtn) saveBtn.disabled = false;
+ if (clearBtn) clearBtn.disabled = false;
+ showToast((err && err.message) ? err.message : 'Could not update scheduled date', true);
+ })
+ .setScheduledDate(rowNumber, dateStr);
+ }
+
+ 
+ function handleCardClick(e, type, rowNumber) {
+   if (e && e.target && e.target.closest('button, a, select, input, textarea, .schedule-editor, .card-actions')) {
+     return;
+   }
+   openEdit(type, rowNumber);
+ }
+
+ function openProjectUpdate(rowNumber) {
+   const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+   if (!proj) return;
+   document.getElementById('projectUpdateForm').reset();
+   document.getElementById('puRowNumber').value = proj.rowNumber;
+   document.getElementById('puProjectSummary').textContent =
+     `${proj.project}${proj.status ? ' • ' + proj.status : ''}`;
+   document.getElementById('puDate').value = (state.data.meta && state.data.meta.today) || getTodayLocal();
+   document.getElementById('puSpending').value = '';
+   document.getElementById('puNotes').value = '';
+   document.getElementById('puLogToHistory').checked = true;
+   openModal('projectUpdateModal');
+ }
+
+ function submitProjectUpdate(e) {
+   e.preventDefault();
+   const rowNumber = Number(document.getElementById('puRowNumber').value);
+   const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+   if (!proj) return;
+
+   const dateStr = document.getElementById('puDate').value || getTodayLocal();
+   const spendingRaw = (document.getElementById('puSpending').value || '').trim();
+   const hasSpending = spendingRaw !== '' && !Number.isNaN(Number(spendingRaw));
+   const spendingVal = hasSpending ? Number(spendingRaw) : null;
+   const updateNotes = (document.getElementById('puNotes').value || '').trim();
+   const logToHistory = Boolean(document.getElementById('puLogToHistory').checked);
+
+   const btn = document.getElementById('puSaveBtn');
+   btn.disabled = true;
+   btn.textContent = 'Saving...';
+
+   const spentText = hasSpending ? ` ($${spendingVal.toFixed(2)})` : '';
+   const activeName = (state.data.meta && state.data.meta.activeUser && state.data.meta.activeUser.name) || '';
+ const authorPrefix = activeName ? `(${activeName}) ` : '';
+ const newLine = `[${dateStr}] ${authorPrefix}${spentText ? spentText.trim() + ' ' : ''}${updateNotes}`;
+   const combinedNotes = proj.notes ? `${proj.notes}\n${newLine}` : newLine;
+
+   const projectPayload = {
+     rowNumber: proj.rowNumber,
+     project: proj.project || '',
+     category: proj.category || '',
+     priority: proj.priority || '',
+     status: proj.status || '',
+     targetDate: proj.targetDate || '',
+     budget: proj.budget != null ? proj.budget : '',
+     notes: combinedNotes,
+     link: proj.link || ''
+   };
+
+   const finishSuccess = res => {
+     btn.disabled = false;
+     btn.textContent = 'Save Update';
+     state.data = res;
+     populateSelectors();
+     renderAll();
+     closeModal('projectUpdateModal');
+     showToast(hasSpending ? `Update saved ($${spendingVal.toFixed(2)})` : 'Project update saved');
+   };
+
+   const finishError = err => {
+     btn.disabled = false;
+     btn.textContent = 'Save Update';
+     showToast((err && err.message) ? err.message : 'Could not save project update', true);
+   };
+
+   google.script.run
+     .withSuccessHandler(res => {
+       if (logToHistory) {
+         const logPayload = {
+           task: `${proj.project} — Update`,
+           whoAsset: 'Project',
+           dateDone: dateStr,
+           mileage: '',
+           cost: hasSpending ? spendingVal : '',
+           provider: '',
+           notes: updateNotes,
+           receipt: ''
+         };
+         google.script.run
+           .withSuccessHandler(finishSuccess)
+           .withFailureHandler(() => {
+             // Project note update succeeded even if history log failed
+             finishSuccess(res);
+             showToast('Project updated (Log entry failed)', true);
+           })
+           .addLogEntry(logPayload);
+       } else {
+         finishSuccess(res);
+       }
+     })
+     .withFailureHandler(finishError)
+     .updateProject(projectPayload);
+ }
+
+ function openEdit(type, rowNumber) {
+ if (type === 'item') openEditItem(rowNumber);
+ else if (type === 'log') openEditLog(rowNumber);
+ else if (type === 'project') openEditProject(rowNumber);
+ else if (type === 'vendor') openEditVendor(rowNumber);
+ else if (type === 'asset') openEditAsset(rowNumber);
+ }
+
+ 
+ function parseIntervalParts_(raw) {
+ const s = String(raw || '').trim();
+ const m = s.match(/^(\d+)\s*(day|days|week|weeks|month|months|year|years)$/i);
+ if (!m) return { num: '', unit: 'Months' };
+ const u = m[2].toLowerCase();
+ let unit = 'Months';
+ if (u.startsWith('day')) unit = 'Days';
+ else if (u.startsWith('week')) unit = 'Weeks';
+ else if (u.startsWith('year')) unit = 'Years';
+ return { num: m[1], unit: unit };
+ }
+
+ function formatIntervalValue_(numRaw, unit) {
+ const n = String(numRaw || '').trim();
+ if (!n) return '';
+ return `${n} ${unit || 'Months'}`;
+ }
+
+ function markDoneFromTaskModal() {
+ const rowNumber = Number(document.getElementById('aiRowNumber').value);
+ if (!rowNumber) return;
+ closeModal('addItemModal');
+ openMarkDone(rowNumber);
+ }
+
+ function openEditItem(rowNumber) {
+ const item = (state.data.items || []).find(it => it.rowNumber === rowNumber);
+ if (!item) return;
+
+ document.getElementById('aiRowNumber').value = item.rowNumber;
+ document.getElementById('aiModalTitle').textContent = 'Edit Task';
+ document.getElementById('aiSaveBtn').textContent = 'Save Changes';
+ const aiMdEdit = document.getElementById('aiMarkDoneBtn'); if (aiMdEdit) aiMdEdit.style.display = '';
+
+ document.getElementById('aiTask').value = item.task || '';
+ document.getElementById('aiCategory').value = item.category || '';
+ const ownerVal = String(item.owner || '').trim() || 'Household';
+ document.getElementById('aiOwner').value = ownerVal;
+ const aiAssetSel = document.getElementById('aiAsset');
+ const assetVal = item.whoAsset || '';
+ if (assetVal && !Array.from(aiAssetSel.options).some(o => o.value === assetVal)) {
+   const opt = document.createElement('option');
+   opt.value = assetVal; opt.textContent = assetVal;
+   aiAssetSel.appendChild(opt);
+ }
+ aiAssetSel.value = assetVal;
+ const intParts = parseIntervalParts_(item.interval);
+ document.getElementById('aiIntervalNum').value = intParts.num;
+ document.getElementById('aiIntervalUnit').value = intParts.unit;
+ document.getElementById('aiRecurrenceBasis').value = item.recurrenceBasis || 'Last Done Date';
+ document.getElementById('aiMileageInt').value = item.mileageInterval != null ? item.mileageInterval : '';
+ document.getElementById('aiNextDue').value = item.nextDueDate || '';
+ document.getElementById('aiLastDone').value = item.lastDoneDate || '';
+ document.getElementById('aiLastMileage').value = item.lastMileage != null ? item.lastMileage : '';
+ document.getElementById('aiProvider').value = item.provider || '';
+ document.getElementById('aiCost').value = item.costEstimate != null ? item.costEstimate : '';
+ document.getElementById('aiNotes').value = item.notes || '';
+ document.getElementById('aiLink').value = item.link || '';
+ updateItemCategoryFields(item.category || '');
+ openModal('addItemModal');
+ }
+
+ function openEditLog(rowNumber) {
+ const log = (state.data.logs || []).find(l => l.rowNumber === rowNumber);
+ if (!log) return;
+
+ document.getElementById('elRowNumber').value = log.rowNumber;
+ document.getElementById('elTask').value = log.task || '';
+ document.getElementById('elCategory').value = log.category || '';
+ document.getElementById('elOwner').value = log.owner || '';
+ document.getElementById('elAsset').value = log.whoAsset || '';
+ document.getElementById('elDateDone').value = log.dateDone || '';
+ document.getElementById('elMileage').value = log.mileage != null ? log.mileage : '';
+ document.getElementById('elCost').value = log.cost != null ? log.cost : '';
+ document.getElementById('elProvider').value = log.provider || '';
+ document.getElementById('elNotes').value = log.notes || '';
+ document.getElementById('elReceipt').value = log.receiptUrl || '';
+ updateLogMileageField('el', log.whoAsset || '');
+ openModal('editLogModal');
+ }
+
+ function makeLogItemRecurring() {
+ const task = (document.getElementById('elTask').value || '').trim();
+ const logCategory = (document.getElementById('elCategory').value || '').trim();
+ const logOwner = (document.getElementById('elOwner').value || '').trim();
+ const whoAsset = (document.getElementById('elAsset').value || '').trim();
+ const dateDone = (document.getElementById('elDateDone').value || '').trim();
+ const mileage = (document.getElementById('elMileage').value || '').trim();
+ const cost = (document.getElementById('elCost').value || '').trim();
+ const provider = (document.getElementById('elProvider').value || '').trim();
+ const notes = (document.getElementById('elNotes').value || '').trim();
+
+ closeModal('editLogModal');
+
+ document.getElementById('addItemForm').reset();
+ document.getElementById('aiRowNumber').value = '';
+ document.getElementById('aiModalTitle').textContent = 'Add Task';
+ document.getElementById('aiSaveBtn').textContent = 'Add Task';
+ const aiMdRec = document.getElementById('aiMarkDoneBtn'); if (aiMdRec) aiMdRec.style.display = 'none';
+
+ document.getElementById('aiTask').value = task;
+ document.getElementById('aiCategory').value = logCategory;
+ const aiAssetSel = document.getElementById('aiAsset');
+ document.getElementById('aiOwner').value = logOwner || 'Household';
+ if (whoAsset && !Array.from(aiAssetSel.options).some(o => o.value === whoAsset)) {
+   const opt = document.createElement('option');
+   opt.value = whoAsset;
+   opt.textContent = whoAsset;
+   aiAssetSel.appendChild(opt);
+ }
+ aiAssetSel.value = whoAsset;
+ document.getElementById('aiIntervalNum').value = '';
+ document.getElementById('aiIntervalUnit').value = 'Months';
+ document.getElementById('aiRecurrenceBasis').value = 'Last Done Date';
+ document.getElementById('aiNextDue').value = '';
+ document.getElementById('aiLastDone').value = dateDone;
+ document.getElementById('aiLastMileage').value = mileage;
+ document.getElementById('aiProvider').value = provider;
+ document.getElementById('aiCost').value = cost;
+ document.getElementById('aiNotes').value = notes;
+ updateItemCategoryFields(logCategory || (isVehicleAssetName_(whoAsset) ? 'Vehicle' : ''));
+ openModal('addItemModal');
+ }
+
+ function openProjectJournalFromModal() {
+ const rowNumber = Number(document.getElementById('apRowNumber').value);
+ if (!rowNumber) return;
+ openProjectJournal(rowNumber);
+ }
+
+ function openProjectJournal(rowNumber) {
+ const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (!proj) return;
+ document.getElementById('projectJournalForm').reset();
+ document.getElementById('pjRowNumber').value = proj.rowNumber;
+ document.getElementById('pjProjectSummary').textContent =
+ `${proj.project}${proj.status ? ' • ' + proj.status : ''}`;
+ document.getElementById('pjDate').value = (state.data.meta && state.data.meta.today) || getTodayLocal();
+ document.getElementById('pjEntry').value = '';
+ renderProjectJournalEntries_(proj);
+ openModal('projectJournalModal');
+ }
+
+ function linkifyJournalText_(text) {
+ const raw = String(text == null ? '' : text);
+ const tokenRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+ let out = '';
+ let lastIndex = 0;
+ let match;
+ while ((match = tokenRegex.exec(raw)) !== null) {
+ if (match.index > lastIndex) {
+ out += escapeHtml(raw.slice(lastIndex, match.index));
+ }
+ let token = match[0];
+ let trailing = '';
+ while (token.length && /[.,;:!?)]$/.test(token)) {
+ const ch = token.slice(-1);
+ if (ch === ')' && (token.match(/\(/g) || []).length >= (token.match(/\)/g) || []).length) break;
+ trailing = ch + trailing;
+ token = token.slice(0, -1);
+ }
+ if (!token) {
+ out += escapeHtml(match[0]);
+ } else if (token.indexOf('@') !== -1 && !/^https?:\/\//i.test(token) && !/^www\./i.test(token)) {
+ const mailHref = 'mailto:' + token;
+ out += `<a href="${escapeAttr(mailHref)}" style="color:var(--link-text);text-decoration:underline;">${escapeHtml(token)}</a>`;
+ } else {
+ const href = safeUrl(token);
+ out += `<a href="${escapeAttr(href)}" target="_blank" rel="noopener" style="color:var(--link-text);text-decoration:underline;">${escapeHtml(token)}</a>`;
+ }
+ out += escapeHtml(trailing);
+ lastIndex = match.index + match[0].length;
+ }
+ if (lastIndex < raw.length) {
+ out += escapeHtml(raw.slice(lastIndex));
+ }
+ return out;
+ }
+
+ function renderProjectJournalEntries_(proj) {
+ const container = document.getElementById('pjEntriesList');
+ if (!container) return;
+ const rawNotes = String((proj && proj.notes) || '').trim();
+ if (!rawNotes) {
+ container.innerHTML = '<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:8px;">No journal entries yet.</div>';
+ return;
+ }
+ const lines = rawNotes.split('\n').map(l => l.trim()).filter(Boolean);
+ const entries = lines.map((line, origIdx) => {
+ const m = line.match(/^\[(\d{4}-\d{2}-\d{2})\]\s*(.*)$/);
+ return { origIdx, line, date: m ? m[1] : '', body: m ? m[2] : line };
+ });
+ entries.sort((a, b) => {
+ if (a.date && b.date) {
+ if (a.date !== b.date) return b.date.localeCompare(a.date);
+ return b.origIdx - a.origIdx;
+ }
+ if (a.date && !b.date) return -1;
+ if (!a.date && b.date) return 1;
+ return b.origIdx - a.origIdx;
+ });
+ container.innerHTML = entries.map(entry => {
+ const contentHtml = entry.date
+ ? `<strong>${escapeHtml(entry.date)}</strong><div style="margin-top:2px;">${linkifyJournalText_(entry.body)}</div>`
+ : `${linkifyJournalText_(entry.body)}`;
+ return `<div class="notes" style="margin-bottom:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;word-break:break-word;">${contentHtml}</div><button type="button" onclick="deleteProjectJournalEntry(${proj.rowNumber}, ${entry.origIdx})" aria-label="Delete entry" title="Delete entry" style="background:none;border:none;color:var(--muted);font-size:16px;line-height:1;padding:0 2px;cursor:pointer;flex-shrink:0;">×</button></div>`;
+ }).join('');
+ }
+
+ function deleteProjectJournalEntry(rowNumber, origIdx) {
+ const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (!proj) return;
+ const lines = String(proj.notes || '').split('\n').map(l => l.trim()).filter(Boolean);
+ if (origIdx < 0 || origIdx >= lines.length) return;
+ lines.splice(origIdx, 1);
+ const updatedNotes = lines.join('\n');
+
+ const projectPayload = {
+ rowNumber: proj.rowNumber,
+ project: proj.project || '',
+ category: proj.category || '',
+ priority: proj.priority || '',
+ status: proj.status || '',
+ targetDate: proj.targetDate || '',
+ budget: proj.budget != null ? proj.budget : '',
+ notes: updatedNotes,
+ link: proj.link || ''
+ };
+
+ google.script.run
+ .withSuccessHandler(res => {
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ const updatedProj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (updatedProj) {
+ document.getElementById('apNotes').value = updatedProj.notes || '';
+ renderProjectJournalEntries_(updatedProj);
+ }
+ showToast('Journal entry deleted');
+ })
+ .withFailureHandler(err => {
+ showToast((err && err.message) ? err.message : 'Could not delete journal entry', true);
+ })
+ .updateProject(projectPayload);
+ }
+
+ function submitProjectJournal(e) {
+ e.preventDefault();
+ const rowNumber = Number(document.getElementById('pjRowNumber').value);
+ const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (!proj) return;
+
+ const dateStr = document.getElementById('pjDate').value || getTodayLocal();
+ const entryText = (document.getElementById('pjEntry').value || '').trim();
+ if (!entryText) return;
+
+ const btn = document.getElementById('pjSaveBtn');
+ btn.disabled = true;
+ btn.textContent = 'Saving...';
+
+ const activeName = (state.data.meta && state.data.meta.activeUser && state.data.meta.activeUser.name) || '';
+ const authorPrefix = activeName ? `(${activeName}) ` : '';
+ const newLine = `[${dateStr}] ${authorPrefix}${entryText}`;
+ const combinedNotes = proj.notes ? `${proj.notes}\n${newLine}` : newLine;
+
+ const projectPayload = {
+ rowNumber: proj.rowNumber,
+ project: proj.project || '',
+ category: proj.category || '',
+ priority: proj.priority || '',
+ status: proj.status || '',
+ targetDate: proj.targetDate || '',
+ budget: proj.budget != null ? proj.budget : '',
+ notes: combinedNotes,
+ link: proj.link || ''
+ };
+
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = 'Add Entry';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ const updatedProj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (updatedProj) {
+ document.getElementById('apNotes').value = updatedProj.notes || '';
+ renderProjectJournalEntries_(updatedProj);
+ }
+ document.getElementById('pjEntry').value = '';
+ const pjModal = document.getElementById('projectJournalModal');
+ const pjForm = document.getElementById('projectJournalForm');
+ if (pjModal && pjForm) pjModal.dataset.initialFormState = serializeFormState_(pjForm);
+ showToast('Journal entry added');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = 'Add Entry';
+ showToast((err && err.message) ? err.message : 'Could not save journal entry', true);
+ })
+ .updateProject(projectPayload);
+ }
+
+  function openEditProject(rowNumber) {
+ const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (!proj) return;
+
+ document.getElementById('apRowNumber').value = proj.rowNumber;
+ document.getElementById('apModalTitle').textContent = 'Edit Project';
+ document.getElementById('apSaveBtn').textContent = 'Save Changes';
+ const apJEdit = document.getElementById('apJournalBtn'); if (apJEdit) apJEdit.style.display = '';
+
+ document.getElementById('apName').value = proj.project || '';
+ document.getElementById('apCategory').value = proj.category || '';
+ document.getElementById('apPriority').value = proj.priority || '';
+ document.getElementById('apStatus').value = proj.status || '';
+ document.getElementById('apTargetDate').value = proj.targetDate || '';
+ document.getElementById('apBudget').value = proj.budget != null ? proj.budget : '';
+ document.getElementById('apNotes').value = proj.notes || '';
+ document.getElementById('apLink').value = proj.link || '';
+ openModal('addProjectModal');
+ }
+
+ function openEditVendor(rowNumber) {
+ const vendor = (state.data.vendors || []).find(v => v.rowNumber === rowNumber);
+ if (!vendor) return;
+
+ document.getElementById('avRowNumber').value = vendor.rowNumber;
+ document.getElementById('avModalTitle').textContent = 'Edit Preferred Vendor';
+ document.getElementById('avSaveBtn').textContent = 'Save Changes';
+
+ document.getElementById('avName').value = vendor.name || '';
+ document.getElementById('avCategory').value = vendor.category || '';
+ document.getElementById('avService').value = vendor.service || '';
+ document.getElementById('avPhone').value = vendor.phone || '';
+ document.getElementById('avEmail').value = vendor.email || '';
+ document.getElementById('avWebsite').value = vendor.website || '';
+ document.getElementById('avContact').value = vendor.contactPerson || '';
+ document.getElementById('avAddress').value = vendor.address || '';
+ document.getElementById('avNotes').value = vendor.notes || '';
+ openModal('addVendorModal');
+ }
+
+ function confirmDeleteItem(rowNumber) {
+ confirmDelete('item', rowNumber);
+ }
+
+ function confirmDelete(type, rowNumber) {
+ let title = 'Delete Item';
+ let body = 'Are you sure you want to delete this item?';
+ let summary = '';
+
+ if (type === 'item') {
+ const item = (state.data.items || []).find(it => it.rowNumber === rowNumber);
+ if (!item) return;
+ title = 'Delete Task';
+ body = 'Are you sure you want to delete this task? This removes it from the Items sheet.';
+ summary = `${item.task}${item.whoAsset ? ' • ' + item.whoAsset : ''}`;
+ } else if (type === 'log') {
+ const log = (state.data.logs || []).find(l => l.rowNumber === rowNumber);
+ if (!log) return;
+ title = 'Delete Log Entry';
+ body = 'Are you sure you want to delete this log entry? This removes it from the Log sheet.';
+ summary = `${log.task}${log.whoAsset ? ' • ' + log.whoAsset : ''}${log.dateDone ? ' • ' + log.dateDone : ''}`;
+ } else if (type === 'project') {
+ const proj = (state.data.projects || []).find(p => p.rowNumber === rowNumber);
+ if (!proj) return;
+ title = 'Delete Project';
+ body = 'Are you sure you want to delete this project? This removes it from the Projects sheet.';
+ summary = `${proj.project}${proj.status ? ' • ' + proj.status : ''}`;
+ } else if (type === 'vendor') {
+ const vendor = (state.data.vendors || []).find(v => v.rowNumber === rowNumber);
+ if (!vendor) return;
+ title = 'Delete Vendor';
+ body = 'Are you sure you want to delete this vendor? This removes it from the Vendors sheet.';
+ summary = `${vendor.name}${vendor.service ? ' • ' + vendor.service : ''}`;
+ } else if (type === 'asset') {
+ const asset = (state.data.assets || []).find(a => a.rowNumber === rowNumber);
+ if (!asset) return;
+ title = 'Delete Asset';
+ body = 'Are you sure you want to delete this asset? This removes it from the Assets sheet.';
+ summary = `${asset.name}${asset.type ? ' • ' + asset.type : ''}`;
+ } else {
+ return;
+ }
+
+ document.getElementById('diType').value = type;
+ document.getElementById('diRowNumber').value = rowNumber;
+ document.getElementById('diModalTitle').textContent = title;
+ document.getElementById('diModalBody').textContent = body;
+ document.getElementById('diTaskSummary').textContent = summary;
+
+ const btn = document.getElementById('diConfirmBtn');
+ btn.disabled = false;
+ btn.textContent = 'Delete';
+ openModal('deleteItemModal');
+ }
+
+ function submitDeleteRecord() {
+ const type = document.getElementById('diType').value || 'item';
+ const rowNumber = Number(document.getElementById('diRowNumber').value);
+ const btn = document.getElementById('diConfirmBtn');
+ btn.disabled = true;
+ btn.textContent = 'Deleting...';
+
+ const config = {
+ item: { fn: 'deleteItem', toast: 'Task deleted', fail: 'Could not delete task' },
+ log: { fn: 'deleteLog', toast: 'Log entry deleted', fail: 'Could not delete log entry' },
+ project: { fn: 'deleteProject', toast: 'Project deleted', fail: 'Could not delete project' },
+ vendor: { fn: 'deleteVendor', toast: 'Vendor deleted', fail: 'Could not delete vendor' },
+ asset: { fn: 'deleteAsset', toast: 'Asset deleted', fail: 'Could not delete asset' }
+ }[type];
+
+ if (!config) {
+ btn.disabled = false;
+ btn.textContent = 'Delete';
+ return;
+ }
+
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = 'Delete';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ closeModal('deleteItemModal');
+ showToast(config.toast);
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = 'Delete';
+ showToast((err && err.message) ? err.message : config.fail, true);
+ })[config.fn](rowNumber);
+ }
+
+ 
+ let logSpendCollapsed = true;
+ function toggleLogSpendStrip() {
+ logSpendCollapsed = !logSpendCollapsed;
+ const el = document.getElementById('logSpendStrip');
+ if (el) el.classList.toggle('collapsed', logSpendCollapsed);
+ }
+ function renderLogSpendSummary_(filteredLogs) {
+ const strip = document.getElementById('logSpendStrip');
+ if (!strip) return;
+ const logs = filteredLogs || [];
+ const withCost = logs.filter(l => l.cost != null && !Number.isNaN(Number(l.cost)));
+ if (!withCost.length) {
+ strip.style.display = 'none';
+ strip.innerHTML = '';
+ return;
+ }
+ const totalSpend = withCost.reduce((sum, l) => sum + Number(l.cost), 0);
+ const byAsset = {};
+ withCost.forEach(l => {
+ const key = (l.whoAsset || 'Unassigned').trim() || 'Unassigned';
+ byAsset[key] = (byAsset[key] || 0) + Number(l.cost);
+ });
+ const topAssets = Object.entries(byAsset)
+ .sort((a, b) => b[1] - a[1])
+ .slice(0, 5);
+ const rowsHtml = topAssets.map(([name, amt]) => `
+ <div class="upnext-row">
+ <div class="upnext-row-main"><strong>${escapeHtml(name)}</strong></div>
+ <span class="pill">$${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+ </div>
+ `).join('');
+ strip.style.display = 'block';
+ strip.classList.toggle('collapsed', logSpendCollapsed);
+ strip.innerHTML = `
+ <button type="button" class="upnext-header" onclick="toggleLogSpendStrip()">
+ <span class="upnext-header-left">
+ <span>Spend Summary</span>
+ <span class="upnext-count">$${totalSpend.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+ </span>
+ <span class="upnext-chevron" aria-hidden="true">▼</span>
+ </button>
+ <div class="upnext-body">${rowsHtml}</div>
+ `;
+ }
+
+ function renderLogs() {
+ updateFilterBadge_('log', ['filterLogTask', 'filterLogCategory', 'filterLogAsset', 'filterLogProvider', 'filterLogYear']);
+ const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
+ const taskFilter = document.getElementById('filterLogTask').value;
+ const assetFilter = document.getElementById('filterLogAsset').value;
+ const providerFilter = document.getElementById('filterLogProvider').value;
+ const catFilter = document.getElementById('filterLogCategory').value;
+ const yearFilter = document.getElementById('filterLogYear').value;
+
+ const filtered = (state.data.logs || []).filter(l => {
+ if (taskFilter !== 'All' && (l.task || '').trim() !== taskFilter) return false;
+ if (assetFilter !== 'All' && (l.whoAsset || '').trim() !== assetFilter) return false;
+ if (providerFilter !== 'All' && (l.provider || '').trim() !== providerFilter) return false;
+ if (catFilter !== 'All' && (l.category || '').trim() !== catFilter) return false;
+ if (yearFilter !== 'All' && (l.dateDone || '').slice(0, 4) !== yearFilter) return false;
+ if (q) {
+ const blob = `${l.task} ${l.whoAsset} ${l.provider} ${l.notes} ${l.dateDone}`.toLowerCase();
+ if (!blob.includes(q)) return false;
+ }
+ return true;
+ });
+
+ renderLogSpendSummary_(filtered);
+ const container = document.getElementById('logList');
+ if (!filtered.length) {
+ container.innerHTML = '<div class="empty-state">No log entries found.</div>';
+ return;
+ }
+
+ container.innerHTML = filtered.map(l => {
+ const receiptHref = safeUrl(l.receiptUrl);
+ let assetPillHtml = '';
+ const logPills = [];
+ if (l.category) {
+ logPills.push(`<span class="pill">${escapeHtml(l.category)}</span>`);
+ }
+ if (l.owner) {
+ logPills.push(`<span class="pill">${escapeHtml(l.owner)}</span>`);
+ }
+ if (l.whoAsset) {
+ const logMeta = inferLogMeta(l.whoAsset, l.task);
+ const style = `--cat-bg:${logMeta.bg};--cat-color:${logMeta.color};--cat-dark-bg:${logMeta.darkBg};--cat-dark-color:${logMeta.darkColor};`;
+ logPills.push(`<span class="pill asset-pill" style="${style}">${logMeta.svg}<span>${escapeHtml(l.whoAsset)}</span></span>`);
+ }
+ if (logPills.length) {
+ assetPillHtml = `<div class="meta-pills">${logPills.join('')}</div>`;
+ }
+ return `
+ <article class="card card-clickable" onclick="handleCardClick(event, 'log', ${l.rowNumber})">
+ <div class="card-top">
+ <div class="card-title-wrap">
+ ${categoryBadgeHtml(l.category)}
+ <h3 class="card-title">${escapeHtml(l.task)}</h3>
+ </div>
+ <span class="pill">${escapeHtml(l.dateDone || '—')}</span>
+ </div>
+ ${assetPillHtml}
+ <div class="detail-grid">
+ ${l.provider ? `<div>Vendor: <strong>${escapeHtml(l.provider)}</strong></div>` : ''}
+ ${l.cost != null ? `<div>Cost: <strong>$${Number(l.cost).toFixed(2)}</strong></div>` : ''}
+ ${l.mileage != null ? `<div>Mileage: <strong>${Number(l.mileage).toLocaleString()} mi</strong></div>` : ''}
+ </div>
+ ${l.notes ? `<div class="notes">${escapeHtml(l.notes)}</div>` : ''}
+ <div class="card-actions">
+ ${receiptHref ? `<a class="btn btn-link" href="${escapeAttr(receiptHref)}" target="_blank" rel="noopener">${escapeHtml(l.receiptLabel || 'Receipt')}</a>` : ''}
+ ${cardIconActionsHtml('log', l.rowNumber, 'Edit log entry', 'Delete log entry')}
+ </div>
+ </article>
+ `;
+ }).join('');
+ }
+
+ function renderProjects() {
+ renderCategoryPills('projectCategoryPills', 'filterProjectCategory', 'renderProjects');
+
+ updateFilterBadge_('project', ['filterProjectCategory', 'filterProjectStatus', 'filterProjectPriority']);
+ const q = (document.getElementById('projectSearch').value || '').trim().toLowerCase();
+ const catFilterActive = !isAllCategoriesSelected_('filterProjectCategory');
+ const statusFilter = document.getElementById('filterProjectStatus').value;
+ const priorityFilter = document.getElementById('filterProjectPriority').value;
+ const projects = state.data.projects || [];
+ const dynamicStatuses = getUniqueSortedValues(projects.map(p => p.status));
+
+ const filtered = projects.filter(p => {
+ if (catFilterActive && !isCategorySelected_('filterProjectCategory', p.category)) return false;
+ if (statusFilter !== 'All' && (p.status || '').trim() !== statusFilter) return false;
+ if (priorityFilter !== 'All' && (p.priority || '').trim() !== priorityFilter) return false;
+ if (!q) return true;
+ return `${p.project} ${p.category} ${p.status} ${p.notes}`.toLowerCase().includes(q);
+ });
+
+ const container = document.getElementById('projectsList');
+ if (!filtered.length) {
+ container.innerHTML = '<div class="empty-state">No projects found.</div>';
+ return;
+ }
+
+ container.innerHTML = filtered.map(p => {
+ const pClass = (p.priority || '').toLowerCase();
+ const linkHref = safeUrl(p.link);
+ const cardStatuses = p.status && !dynamicStatuses.includes(p.status)
+ ? getUniqueSortedValues([...dynamicStatuses, p.status])
+ : dynamicStatuses;
+
+ return `
+ <article class="card card-clickable" onclick="handleCardClick(event, 'project', ${p.rowNumber})">
+ <div class="card-top">
+ <div class="card-title-wrap">
+ ${categoryBadgeHtml(p.category)}
+ <h3 class="card-title">${escapeHtml(p.project)}</h3>
+ </div>
+ ${p.priority ? `<span class="badge ${pClass}">${escapeHtml(p.priority)}</span>` : ''}
+ </div>
+ <div class="meta-pills">
+ ${p.category ? `<span class="pill">${escapeHtml(p.category)}</span>` : ''}
+ ${p.targetDate ? `<span class="pill">Target: ${escapeHtml(p.targetDate)}</span>` : ''}
+ ${p.budget != null ? `<span class="pill">Budget: $${Number(p.budget).toLocaleString()}</span>` : ''}
+ </div>
+ ${p.notes ? `<div class="notes">${escapeHtml(p.notes)}</div>` : ''}
+ <div class="card-actions">
+ <button type="button" class="btn btn-primary" onclick="openProjectUpdate(${p.rowNumber})">Update</button>
+ <select class="project-status-select" onchange="changeProjectStatus(${p.rowNumber}, this.value)">
+ ${cardStatuses.map(st => `<option value="${escapeAttr(st)}" ${st === p.status ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+ </select>
+ ${linkHref ? `<a class="btn btn-link" href="${escapeAttr(linkHref)}" target="_blank" rel="noopener">Link</a>` : ''}
+ ${cardIconActionsHtml('project', p.rowNumber, 'Edit project', 'Delete project')}
+ </div>
+ </article>
+ `;
+ }).join('');
+ }
+
+ 
+ const ASSET_TYPES = [
+ 'Vehicle',
+ 'Appliance',
+ 'Home System',
+ 'Electronics & Networking',
+ 'Outdoor & Power Equipment',
+ 'Property / Structure'
+ ];
+
+ const ASSET_FIELD_DEFS = {
+ 'Vehicle': [
+ { key: 'driver', label: 'Driver', type: 'text', placeholder: 'e.g. Jessica, Don' },
+ { key: 'year', label: 'Year', type: 'number', placeholder: 'e.g. 2016' },
+ { key: 'make', label: 'Make', type: 'text', placeholder: 'e.g. Honda' },
+ { key: 'model', label: 'Model', type: 'text', placeholder: 'e.g. Pilot' },
+ { key: 'plate', label: 'License Plate', type: 'text', placeholder: 'e.g. 7NLV885' },
+ { key: 'vin', label: 'VIN', type: 'text', placeholder: '17-character VIN' },
+ { key: 'mileage', label: 'Current Mileage', type: 'number', placeholder: 'e.g. 95000', isMileageCol: true }
+ ],
+ 'Appliance': [
+ { key: 'make', label: 'Make', type: 'text', placeholder: 'e.g. Whirlpool' },
+ { key: 'model', label: 'Model', type: 'text', placeholder: 'e.g. WED7300DW0' },
+ { key: 'location', label: 'Location', type: 'text', placeholder: 'e.g. Laundry Room' },
+ { key: 'serial', label: 'Serial #', type: 'text', placeholder: 'Optional' },
+ { key: 'warrantyEnd', label: 'Warranty End', type: 'date', placeholder: '' }
+ ],
+ 'Home System': [
+ { key: 'make', label: 'Make', type: 'text', placeholder: 'e.g. Rinnai' },
+ { key: 'model', label: 'Model', type: 'text', placeholder: 'e.g. RL94' },
+ { key: 'location', label: 'Location', type: 'text', placeholder: 'e.g. Garage' },
+ { key: 'serial', label: 'Serial #', type: 'text', placeholder: 'Optional' },
+ { key: 'capacitySpec', label: 'Capacity / Spec', type: 'text', placeholder: 'Optional' },
+ { key: 'filterPart', label: 'Filter / Part #', type: 'text', placeholder: 'Optional' }
+ ],
+ 'Electronics & Networking': [
+ { key: 'make', label: 'Make', type: 'text', placeholder: 'e.g. Netgear' },
+ { key: 'model', label: 'Model', type: 'text', placeholder: 'e.g. Orbi' },
+ { key: 'serial', label: 'Serial #', type: 'text', placeholder: 'Optional' },
+ { key: 'location', label: 'Location', type: 'text', placeholder: 'e.g. Rack' },
+ { key: 'warrantyEnd', label: 'Warranty End', type: 'date', placeholder: '' }
+ ],
+ 'Outdoor & Power Equipment': [
+ { key: 'make', label: 'Make', type: 'text', placeholder: 'e.g. EGO' },
+ { key: 'model', label: 'Model', type: 'text', placeholder: 'Optional' },
+ { key: 'powerType', label: 'Power Type', type: 'text', placeholder: 'Gas / Electric / Battery' },
+ { key: 'serial', label: 'Serial #', type: 'text', placeholder: 'Optional' },
+ { key: 'storageLocation', label: 'Storage Location', type: 'text', placeholder: 'e.g. Shed' }
+ ],
+ 'Property / Structure': [
+ { key: 'addressZone', label: 'Address / Zone', type: 'text', placeholder: 'e.g. Main House' },
+ { key: 'sqft', label: 'Sq Ft', type: 'number', placeholder: 'Optional' },
+ { key: 'yearBuilt', label: 'Year Built', type: 'number', placeholder: 'Optional' },
+ { key: 'specsPermits', label: 'Key Specs / Permits', type: 'text', placeholder: 'Optional' }
+ ]
+ };
+
+ function getAssetCategoryForIcon_(type) {
+ const t = String(type || '').toLowerCase();
+ if (t === 'vehicle') return 'Vehicle';
+ if (t === 'appliance' || t === 'home system' || t === 'property / structure') return 'Home';
+ if (t.includes('electronics')) return 'Admin';
+ if (t.includes('outdoor')) return 'Home';
+ return 'default';
+ }
+
+ function renderAssetDynamicFields(assetType, detailsObj, mileageVal) {
+ const container = document.getElementById('asDynamicFields');
+ if (!container) return;
+ const fields = ASSET_FIELD_DEFS[assetType] || [];
+ const details = detailsObj && typeof detailsObj === 'object' ? detailsObj : {};
+ const htmlParts = [];
+ for (let i = 0; i < fields.length; i += 2) {
+ const pair = fields.slice(i, i + 2);
+ htmlParts.push('<div class="form-row">' + pair.map(f => {
+ const val = f.isMileageCol ? (mileageVal != null ? mileageVal : '') : (details[f.key] != null ? details[f.key] : '');
+ const inputmode = f.type === 'number' ? ' inputmode="numeric"' : '';
+ return `<div class="form-group"><label for="asField-${escapeAttr(f.key)}">${escapeHtml(f.label)}</label><input id="asField-${escapeAttr(f.key)}" class="form-control" type="${escapeAttr(f.type)}"${inputmode} placeholder="${escapeAttr(f.placeholder || '')}" value="${escapeAttr(val)}" /></div>`;
+ }).join('') + '</div>');
+ }
+ container.innerHTML = htmlParts.join('');
+ }
+
+ function openEditAsset(rowNumber) {
+ const asset = (state.data.assets || []).find(a => a.rowNumber === rowNumber);
+ if (!asset) return;
+ document.getElementById('asRowNumber').value = asset.rowNumber;
+ document.getElementById('asModalTitle').textContent = 'Edit Asset';
+ document.getElementById('asSaveBtn').textContent = 'Save Changes';
+ document.getElementById('asName').value = asset.name || '';
+ const typeVal = ASSET_TYPES.includes(asset.type) ? asset.type : 'Vehicle';
+ document.getElementById('asType').value = typeVal;
+ document.getElementById('asYearPurchased').value = asset.yearPurchased != null ? asset.yearPurchased : '';
+ document.getElementById('asNotes').value = asset.notes || '';
+ renderAssetDynamicFields(typeVal, asset.details || {}, asset.mileage);
+ openModal('addAssetModal');
+ }
+
+ function submitAddAsset(e) {
+ e.preventDefault();
+ const rowNumber = document.getElementById('asRowNumber').value;
+ const isEdit = Boolean(rowNumber);
+ const btn = document.getElementById('asSaveBtn');
+ btn.disabled = true;
+ btn.textContent = isEdit ? 'Saving...' : 'Adding...';
+
+ const assetType = document.getElementById('asType').value || 'Vehicle';
+ const fields = ASSET_FIELD_DEFS[assetType] || [];
+ const details = {};
+ let mileage = '';
+ fields.forEach(f => {
+ const el = document.getElementById('asField-' + f.key);
+ const val = el ? String(el.value || '').trim() : '';
+ if (f.isMileageCol) {
+ mileage = val;
+ } else if (val !== '') {
+ details[f.key] = val;
+ }
+ });
+
+ const ownerRaw = String(document.getElementById('aiOwner').value || '').trim();
+ if (!ownerRaw) { showToast('Owner is required.', true); btn.disabled = false; btn.textContent = isEdit ? 'Save Changes' : 'Add Task'; return; }
+ const payload = {
+ rowNumber: isEdit ? Number(rowNumber) : undefined,
+ name: document.getElementById('asName').value,
+ type: assetType,
+ yearPurchased: document.getElementById('asYearPurchased').value,
+ mileage: mileage,
+ details: details,
+ notes: document.getElementById('asNotes').value
+ };
+
+ const fnName = isEdit ? 'updateAsset' : 'addAsset';
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Asset';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ e.target.reset();
+ document.getElementById('asRowNumber').value = '';
+ closeModal('addAssetModal');
+ showToast(isEdit ? 'Asset updated' : 'Asset added');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Asset';
+ const msg = (err && err.message) ? err.message : (isEdit ? 'Could not update asset' : 'Could not add asset');
+ if (!isEdit && /already exists/i.test(msg) && window.confirm(msg + '\n\nAdd anyway?')) {
+   payload.allowDuplicate = true;
+   google.script.run.withSuccessHandler(res => {
+     btn.disabled = false; btn.textContent = 'Add Asset';
+     state.data = res; populateSelectors(); renderAll();
+     e.target.reset(); document.getElementById('asRowNumber').value = '';
+     closeModal('addAssetModal'); showToast('Asset added');
+   }).withFailureHandler(err2 => {
+     btn.disabled = false; btn.textContent = 'Add Asset';
+     showToast((err2 && err2.message) ? err2.message : 'Could not add asset', true);
+   }).addAsset(payload);
+   return;
+ }
+ showToast(msg, true);
+ })[fnName](payload);
+ }
+
+ 
+ function openLogForAsset(assetName) {
+ switchTab('log');
+ const sel = document.getElementById('filterLogAsset');
+ if (sel) {
+ if (!Array.from(sel.options).some(o => o.value === assetName)) {
+ const opt = document.createElement('option');
+ opt.value = assetName;
+ opt.textContent = assetName;
+ sel.appendChild(opt);
+ }
+ sel.value = assetName;
+ }
+ renderLogs();
+ }
+
+ function renderAssets() {
+ const sel = document.getElementById('filterAssetType');
+ const bar = document.getElementById('assetTypePills');
+ if (bar && sel) {
+ const activeVal = sel.value || 'All';
+ const allPill = `<button type="button" class="cat-filter-pill${activeVal === 'All' ? ' active' : ''}" onclick="selectCategoryPill('filterAssetType', 'All', renderAssets)">${CATEGORY_META.default.svg}<span>All</span></button>`;
+ const pills = ASSET_TYPES.map(t => {
+ const meta = getCategoryMeta(getAssetCategoryForIcon_(t));
+ const isActive = activeVal === t;
+ const style = `--cat-bg:${meta.bg};--cat-color:${meta.color};--cat-dark-bg:${meta.darkBg};--cat-dark-color:${meta.darkColor};`;
+ return `<button type="button" class="cat-filter-pill${isActive ? ' active' : ''}" style="${style}" onclick="selectCategoryPill('filterAssetType', '${escapeAttr(t)}', renderAssets)">${meta.svg}<span>${escapeHtml(t)}</span></button>`;
+ }).join('');
+ bar.innerHTML = allPill + pills;
+ }
+
+ const q = (document.getElementById('assetSearch').value || '').trim().toLowerCase();
+ const typeFilter = sel ? sel.value : 'All';
+ updateFilterBadge_('asset', ['filterAssetType']);
+
+ const filtered = (state.data.assets || []).filter(a => {
+ if (typeFilter !== 'All' && (a.type || '').trim() !== typeFilter) return false;
+ if (q) {
+ const detStr = JSON.stringify(a.details || {});
+ const blob = `${a.name} ${a.type} ${a.yearPurchased || ''} ${detStr} ${a.notes}`.toLowerCase();
+ if (!blob.includes(q)) return false;
+ }
+ return true;
+ });
+
+ const container = document.getElementById('assetsList');
+ if (!container) return;
+ if (!filtered.length) {
+ container.innerHTML = '<div class="empty-state">No assets found. Tap + Asset to add one.</div>';
+ return;
+ }
+
+ container.innerHTML = filtered.map(a => {
+ const d = a.details || {};
+ const fields = ASSET_FIELD_DEFS[a.type] || [];
+ const detailItems = [];
+ if (a.yearPurchased != null && a.yearPurchased !== '') {
+ detailItems.push(`<div>Purchased: <strong>${escapeHtml(a.yearPurchased)}</strong></div>`);
+ }
+ fields.forEach(f => {
+ if (f.isMileageCol) {
+ if (a.mileage != null && a.mileage !== '') {
+ detailItems.push(`<div>Mileage: <strong>${Number(a.mileage).toLocaleString()} mi</strong></div>`);
+ }
+ } else if (d[f.key]) {
+ detailItems.push(`<div>${escapeHtml(f.label)}: <strong>${escapeHtml(d[f.key])}</strong></div>`);
+ }
+ });
+ return `
+ <article class="card card-clickable" onclick="handleCardClick(event, 'asset', ${a.rowNumber})">
+ <div class="card-top">
+ <div class="card-title-wrap">
+ ${categoryBadgeHtml(getAssetCategoryForIcon_(a.type))}
+ <h3 class="card-title">${escapeHtml(a.name)}</h3>
+ </div>
+ ${a.type ? `<span class="pill">${escapeHtml(a.type)}</span>` : ''}
+ </div>
+ ${(() => {
+ const linked = (state.data.items || []).filter(it => String(it.whoAsset || '').trim().toLowerCase() === String(a.name || '').trim().toLowerCase());
+ const overdueCount = linked.filter(it => String(it.status || '').toLowerCase() === 'overdue').length;
+ const pills = [];
+ if (linked.length) {
+ pills.push(`<span class="pill">${linked.length} task${linked.length === 1 ? '' : 's'}</span>`);
+ if (overdueCount) pills.push(`<span class="badge overdue">${overdueCount} overdue</span>`);
+ }
+ if (d.warrantyEnd) {
+ const wDt = parseYmdLocal_(d.warrantyEnd);
+ const todayDt = parseYmdLocal_((state.data.meta && state.data.meta.today) || getTodayLocal());
+ if (wDt && todayDt) {
+ const wDays = Math.round((wDt.getTime() - todayDt.getTime()) / 86400000);
+ if (wDays < 0) pills.push(`<span class="badge overdue">Warranty expired</span>`);
+ else if (wDays <= 60) pills.push(`<span class="badge duesoon">Warranty ends in ${wDays}d</span>`);
+ }
+ }
+ if (String(a.type || '').toLowerCase() === 'vehicle' && a.odometerUpdatedAt) {
+ const updDt = parseYmdLocal_(a.odometerUpdatedAt);
+ const todayDt = parseYmdLocal_((state.data.meta && state.data.meta.today) || getTodayLocal());
+ if (updDt && todayDt) {
+ const daysAgo = Math.round((todayDt.getTime() - updDt.getTime()) / 86400000);
+ if (daysAgo >= 45) pills.push(`<span class="badge mileage-warn">Odometer ${daysAgo}d ago</span>`);
+ }
+ }
+ return pills.length ? `<div class="meta-pills">${pills.join('')}</div>` : '';
+ })()}
+ ${detailItems.length ? `<div class="detail-grid">${detailItems.join('')}</div>` : ''}
+ ${a.notes ? `<div class="notes">${escapeHtml(a.notes)}</div>` : ''}
+ ${String(a.type || '').toLowerCase() === 'vehicle' ? `
+ <div class="odometer-controls" style="margin-top:8px;">
+ <input id="odo-input-${a.rowNumber}" type="number" inputmode="numeric" placeholder="Odometer mi" value="${escapeAttr(a.mileage != null ? a.mileage : '')}" />
+ <button type="button" class="btn btn-secondary" id="odo-save-${a.rowNumber}" onclick="saveVehicleOdometer('${escapeAttr(a.name)}', ${a.rowNumber})">Update Mileage</button>
+ </div>` : ''}
+ <div class="card-actions">
+ <button type="button" class="btn btn-secondary" onclick="openLogForAsset('${escapeAttr(a.name)}')">History</button>
+ ${cardIconActionsHtml('asset', a.rowNumber, 'Edit asset', 'Delete asset')}
+ </div>
+ </article>
+ `;
+ }).join('');
+ }
+
+ function renderVendors() {
+ renderCategoryPills('vendorCategoryPills', 'filterVendorCategory', 'renderVendors');
+
+ const q = (document.getElementById('vendorSearch').value || '').trim().toLowerCase();
+ const catFilterActive = !isAllCategoriesSelected_('filterVendorCategory');
+ const service = document.getElementById('filterVendorService').value;
+ const filtered = (state.data.vendors || []).filter(v => {
+ if (catFilterActive && !isCategorySelected_('filterVendorCategory', v.category)) return false;
+ if (service !== 'All' && (v.service || '').trim() !== service) return false;
+ if (!q) return true;
+ return `${v.name} ${v.category} ${v.service} ${v.contactPerson} ${v.notes}`.toLowerCase().includes(q);
+ });
+
+ const container = document.getElementById('vendorsList');
+ if (!filtered.length) {
+ container.innerHTML = '<div class="empty-state">No vendors found.</div>';
+ return;
+ }
+
+ container.innerHTML = filtered.map(v => {
+ const callHref = v.phone ? `tel:${v.phone.replace(/[^+\d]/g, '')}` : '';
+ const mailHref = v.email ? `mailto:${v.email}` : '';
+ const siteHref = safeUrl(v.website);
+ return `
+ <article class="card card-clickable" onclick="handleCardClick(event, 'vendor', ${v.rowNumber})">
+ <div class="card-top">
+ <div class="card-title-wrap">
+ ${categoryBadgeHtml(v.category)}
+ <h3 class="card-title">${escapeHtml(v.name)}</h3>
+ </div>
+ ${v.category ? `<span class="pill">${escapeHtml(v.category)}</span>` : ''}
+ </div>
+ <div class="detail-grid">
+ ${v.service ? `<div>Service: <strong>${escapeHtml(v.service)}</strong></div>` : ''}
+ ${v.contactPerson ? `<div>Contact: <strong>${escapeHtml(v.contactPerson)}</strong></div>` : ''}
+ ${v.phone ? `<div>Phone: <strong>${escapeHtml(v.phone)}</strong></div>` : ''}
+ ${v.address ? `<div>Address: <strong>${escapeHtml(v.address)}</strong></div>` : ''}
+ </div>
+ ${v.notes ? `<div class="notes">${escapeHtml(v.notes)}</div>` : ''}
+ <div class="card-actions">
+ ${callHref ? `<a class="btn btn-call" href="${escapeAttr(callHref)}">📞 Call</a>` : ''}
+ ${mailHref ? `<a class="btn btn-link" href="${escapeAttr(mailHref)}">✉️ Email</a>` : ''}
+ ${siteHref ? `<a class="btn btn-link" href="${escapeAttr(siteHref)}" target="_blank" rel="noopener">Website</a>` : ''}
+ ${cardIconActionsHtml('vendor', v.rowNumber, 'Edit vendor', 'Delete vendor')}
+ </div>
+ </article>
+ `;
+ }).join('');
+ }
+
+ /* ==================== Chat Assistant UI ==================== */
+
+ function toggleChatDrawer(forceState) {
+ chatState.isOpen = typeof forceState === 'boolean' ? forceState : !chatState.isOpen;
+ document.getElementById('chatDrawer').classList.toggle('open', chatState.isOpen);
+ if (chatState.isOpen) {
+ setTimeout(() => {
+ document.getElementById('chatInput').focus();
+ scrollChatToBottom();
+ }, 120);
+ }
+ }
+
+ function formatRpcError_(err, fallback) {
+ if (err && typeof err === 'object' && err.message) return String(err.message);
+ if (err) return String(err);
+ return fallback || 'Request failed.';
+ }
+
+ function sendChatMessage(e) {
+ e.preventDefault();
+ if (chatState.isLoading) return;
+
+ const input = document.getElementById('chatInput');
+ const text = (input.value || '').trim();
+ if (!text) return;
+
+ input.value = '';
+ appendChatBubble('user', text);
+
+ const historySnapshot = chatState.history.slice(-10);
+ chatState.history.push({ role: 'user', text: text });
+ setChatLoading(true);
+
+ try {
+ google.script.run
+ .withSuccessHandler(res => {
+ setChatLoading(false);
+ try {
+ if (!res) {
+ appendChatBubble('error', 'No response received from the assistant.');
+ return;
+ }
+ if (res.error) {
+ appendChatBubble('error', String(res.error));
+ return;
+ }
+ if (res.reply) {
+ appendChatBubble('assistant', String(res.reply));
+ chatState.history.push({ role: 'model', text: String(res.reply) });
+ }
+ const actions = Array.isArray(res.pendingActions)
+ ? res.pendingActions
+ : (res.pendingAction ? [res.pendingAction] : []);
+ if (actions.length === 1) {
+ appendActionConfirmationCard(actions[0]);
+ } else if (actions.length >= 2) {
+ appendMultiActionConfirmationCard(actions);
+ }
+ } catch (renderErr) {
+ appendChatBubble('error', formatRpcError_(renderErr, 'Failed to display assistant response.'));
+ }
+ })
+ .withFailureHandler(err => {
+ setChatLoading(false);
+ appendChatBubble('error', formatRpcError_(err, 'Assistant request failed.'));
+ })
+ .handleChatMessage(text, historySnapshot);
+ } catch (syncErr) {
+ setChatLoading(false);
+ appendChatBubble('error', formatRpcError_(syncErr, 'Could not start assistant request.'));
+ }
+ }
+
+ function setChatLoading(loading) {
+ chatState.isLoading = loading;
+ document.getElementById('chatSendBtn').disabled = loading;
+ document.getElementById('chatInput').disabled = loading;
+
+ const existing = document.getElementById('chatTypingIndicator');
+ if (loading && !existing) {
+ const el = document.createElement('div');
+ el.id = 'chatTypingIndicator';
+ el.className = 'chat-msg assistant';
+ el.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+ document.getElementById('chatMessages').appendChild(el);
+ scrollChatToBottom();
+ } else if (!loading && existing) {
+ existing.remove();
+ }
+ }
+
+ function appendChatBubble(type, text) {
+ const el = document.createElement('div');
+ el.className = 'chat-msg ' + type;
+ el.textContent = text;
+ document.getElementById('chatMessages').appendChild(el);
+ scrollChatToBottom();
+ }
+
+ function isDeleteActionType_(type) {
+ return type === 'delete_item' || type === 'delete_log' || type === 'delete_project' || type === 'delete_vendor';
+ }
+
+ function getActionTypeLabel_(type) {
+ const labels = {
+ mark_done: 'Mark Done',
+ log_entry: 'Log Entry',
+ set_scheduled: 'Schedule',
+ add_item: 'Add Item',
+ add_project_journal: 'Project Journal',
+ add_vendor: 'Add Vendor',
+ delete_item: 'Delete Item',
+ delete_log: 'Delete Log Entry',
+ delete_project: 'Delete Project',
+ delete_vendor: 'Delete Vendor'
+ };
+ return labels[type] || 'Update';
+ }
+
+ function appendActionConfirmationCard(action) {
+ const actionId = 'act_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+ chatState.pendingActions[actionId] = action;
+
+ const deleteTitles = {
+ delete_item: { title: 'Confirm Delete Item', label: 'Item' },
+ delete_log: { title: 'Confirm Delete Log Entry', label: 'Log Entry' },
+ delete_project: { title: 'Confirm Delete Project', label: 'Project' },
+ delete_vendor: { title: 'Confirm Delete Vendor', label: 'Vendor' }
+ };
+ const deleteMeta = deleteTitles[action.type];
+ const isDelete = Boolean(deleteMeta);
+
+ const rows = [];
+ rows.push(`<div class="action-field"><span>${deleteMeta ? deleteMeta.label : 'Task'}</span><strong>${escapeHtml(action.taskName || '—')}</strong></div>`);
+
+ let cardTitle = action.type === 'log_entry' ? 'Confirm Log Entry' : 'Confirm Log & Completion';
+ if (deleteMeta) {
+ cardTitle = deleteMeta.title;
+ if (action.rowIndex) {
+ rows.push(`<div class="action-field"><span>Row</span><strong>${escapeHtml(action.rowIndex)}</strong></div>`);
+ }
+ if (action.summaryText) {
+ rows.push(`<div class="action-field"><span>Details</span><strong>${escapeHtml(action.summaryText)}</strong></div>`);
+ }
+ } else if (action.type === 'add_project_journal') {
+ cardTitle = 'Confirm Project Journal Entry';
+ rows.push(`<div class="action-field"><span>Project</span><strong>${escapeHtml(action.projectName || action.taskName || '—')}</strong></div>`);
+ rows.push(`<div class="action-field"><span>Date</span><strong>${escapeHtml(action.dateStr || action.dateDone || '—')}</strong></div>`);
+ if (action.journalEntry || action.notes || action.summaryText) {
+ rows.push(`<div class="action-field"><span>Entry</span><strong>${escapeHtml(action.journalEntry || action.notes || action.summaryText)}</strong></div>`);
+ }
+ } else if (action.type === 'add_vendor') {
+ cardTitle = 'Confirm New Vendor';
+ rows.push(`<div class="action-field"><span>Vendor</span><strong>${escapeHtml(action.vendorName || action.taskName || '—')}</strong></div>`);
+ if (action.service) rows.push(`<div class="action-field"><span>Service</span><strong>${escapeHtml(action.service)}</strong></div>`);
+ if (action.phone) rows.push(`<div class="action-field"><span>Phone</span><strong>${escapeHtml(action.phone)}</strong></div>`);
+ if (action.email) rows.push(`<div class="action-field"><span>Email</span><strong>${escapeHtml(action.email)}</strong></div>`);
+ if (action.website) rows.push(`<div class="action-field"><span>Website</span><strong>${escapeHtml(action.website)}</strong></div>`);
+ if (action.address) rows.push(`<div class="action-field"><span>Address</span><strong>${escapeHtml(action.address)}</strong></div>`);
+ } else if (action.type === 'set_scheduled') {
+ cardTitle = 'Confirm Schedule Update';
+ rows.push(`<div class="action-field"><span>Scheduled Date</span><strong>${escapeHtml(action.dateStr || 'Clear')}</strong></div>`);
+ } else if (action.type === 'add_item') {
+ cardTitle = 'Confirm New Item';
+ if (action.category) {
+ rows.push(`<div class="action-field"><span>Category</span><strong>${escapeHtml(action.category)}</strong></div>`);
+ }
+ if (action.whoAsset) {
+ rows.push(`<div class="action-field"><span>Who / Asset</span><strong>${escapeHtml(action.whoAsset)}</strong></div>`);
+ }
+ if (action.interval) {
+ rows.push(`<div class="action-field"><span>Interval</span><strong>${escapeHtml(action.interval)}</strong></div>`);
+ }
+ if (action.nextDueDate) {
+ rows.push(`<div class="action-field"><span>Next Due Date</span><strong>${escapeHtml(action.nextDueDate)}</strong></div>`);
+ }
+ if (action.provider) {
+ rows.push(`<div class="action-field"><span>Provider</span><strong>${escapeHtml(action.provider)}</strong></div>`);
+ }
+ if (action.notes) {
+ rows.push(`<div class="action-field"><span>Notes</span><strong>${escapeHtml(action.notes)}</strong></div>`);
+ }
+ } else {
+ if (action.whoAsset) {
+ rows.push(`<div class="action-field"><span>Who / Asset</span><strong>${escapeHtml(action.whoAsset)}</strong></div>`);
+ }
+ rows.push(`<div class="action-field"><span>Date</span><strong>${escapeHtml(action.dateDone || '—')}</strong></div>`);
+ if (action.cost !== null && action.cost !== undefined && action.cost !== '') {
+ rows.push(`<div class="action-field"><span>Cost</span><strong>$${Number(action.cost).toFixed(2)}</strong></div>`);
+ }
+ if (action.mileage !== null && action.mileage !== undefined && action.mileage !== '') {
+ rows.push(`<div class="action-field"><span>Mileage</span><strong>${Number(action.mileage).toLocaleString()} mi</strong></div>`);
+ }
+ if (action.provider) {
+ rows.push(`<div class="action-field"><span>Provider</span><strong>${escapeHtml(action.provider)}</strong></div>`);
+ }
+ if (action.receiptUrl) {
+ const href = safeUrl(action.receiptUrl);
+ rows.push(`<div class="action-field"><span>Receipt</span><strong><a href="${escapeAttr(href)}" target="_blank" rel="noopener">${escapeHtml(action.receiptLabel || 'Receipt')}</a></strong></div>`);
+ }
+ if (action.notes) {
+ rows.push(`<div class="action-field"><span>Notes</span><strong>${escapeHtml(action.notes)}</strong></div>`);
+ }
+ }
+
+ const confirmLabel = isDelete ? 'Delete' : 'Confirm';
+ const confirmStyle = isDelete ? ' style="background:var(--danger);"' : '';
+
+ const card = document.createElement('div');
+ card.id = 'card-' + actionId;
+ card.className = 'action-card';
+ card.innerHTML = `
+ <div class="action-card-title">${escapeHtml(cardTitle)}</div>
+ <div class="action-card-fields">${rows.join('')}</div>
+ <div class="action-card-btns">
+ <button type="button" class="btn btn-primary" id="confirm-${actionId}"${confirmStyle} onclick="confirmChatAction('${actionId}')">${confirmLabel}</button>
+ <button type="button" class="btn btn-secondary" id="cancel-${actionId}" onclick="cancelChatAction('${actionId}')">Cancel</button>
+ </div>
+ `;
+
+ document.getElementById('chatMessages').appendChild(card);
+ scrollChatToBottom();
+ }
+
+ function appendMultiActionConfirmationCard(actions) {
+ const batchId = 'batch_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+ chatState.pendingActions[batchId] = actions;
+
+ const allDeletes = actions.every(a => isDeleteActionType_(a.type));
+ const cardTitle = allDeletes
+ ? `Confirm ${actions.length} Deletions`
+ : `Confirm ${actions.length} Proposed Actions`;
+
+ const itemsHtml = actions.map(action => {
+ const typeLabel = getActionTypeLabel_(action.type);
+ const rowBadge = action.rowIndex ? `Row ${escapeHtml(action.rowIndex)}` : '';
+ const metaParts = [typeLabel];
+ if (rowBadge) metaParts.push(rowBadge);
+ if (action.type === 'set_scheduled') metaParts.push(action.dateStr ? `Date: ${action.dateStr}` : 'Clear date');
+ if ((action.type === 'mark_done' || action.type === 'log_entry') && action.dateDone) metaParts.push(`Done: ${action.dateDone}`);
+ if (action.summaryText) metaParts.push(action.summaryText);
+
+ return `
+ <div class="action-batch-item">
+ <div class="action-batch-item-title">
+ <span>${escapeHtml(action.taskName || '—')}</span>
+ </div>
+ <div class="action-batch-item-meta">${escapeHtml(metaParts.join(' • '))}</div>
+ </div>
+ `;
+ }).join('');
+
+ const confirmLabel = allDeletes ? `Delete All (${actions.length})` : `Confirm All (${actions.length})`;
+ const confirmStyle = allDeletes ? ' style="background:var(--danger);"' : '';
+
+ const card = document.createElement('div');
+ card.id = 'card-' + batchId;
+ card.className = 'action-card';
+ card.innerHTML = `
+ <div class="action-card-title">${escapeHtml(cardTitle)}</div>
+ <div class="action-batch-list">${itemsHtml}</div>
+ <div class="action-card-btns">
+ <button type="button" class="btn btn-primary" id="confirm-${batchId}"${confirmStyle} onclick="confirmChatActionBatch('${batchId}')">${escapeHtml(confirmLabel)}</button>
+ <button type="button" class="btn btn-secondary" id="cancel-${batchId}" onclick="cancelChatActionBatch('${batchId}')">Cancel</button>
+ </div>
+ `;
+
+ document.getElementById('chatMessages').appendChild(card);
+ scrollChatToBottom();
+ }
+
+ function confirmChatAction(actionId) {
+ const action = chatState.pendingActions[actionId];
+ if (!action) return;
+
+ const isDelete = isDeleteActionType_(action.type);
+ const confirmBtn = document.getElementById('confirm-' + actionId);
+ const cancelBtn = document.getElementById('cancel-' + actionId);
+ if (confirmBtn) {
+ confirmBtn.disabled = true;
+ confirmBtn.textContent = isDelete ? 'Deleting...' : 'Saving...';
+ }
+ if (cancelBtn) cancelBtn.disabled = true;
+
+ google.script.run
+ .withSuccessHandler(res => {
+ if (confirmBtn) confirmBtn.textContent = isDelete ? 'Deleted' : 'Confirmed';
+ if (res && res.data) {
+ state.data = res.data;
+ populateSelectors();
+ renderAll();
+ } else {
+ loadData(false);
+ }
+ const msg = (res && res.message) ? res.message : 'Action saved to Google Sheet.';
+ appendChatBubble('assistant', msg);
+ chatState.history.push({ role: 'model', text: msg });
+ showToast(isDelete ? 'Deleted from Google Sheet' : 'Saved to Google Sheet');
+ })
+ .withFailureHandler(err => {
+ if (confirmBtn) {
+ confirmBtn.disabled = false;
+ confirmBtn.textContent = isDelete ? 'Delete' : 'Confirm';
+ }
+ if (cancelBtn) cancelBtn.disabled = false;
+ const errMsg = formatRpcError_(err, 'Failed to apply action.');
+ appendChatBubble('error', errMsg);
+ showToast(errMsg, true);
+ })
+ .executeConfirmedAction(action);
+ }
+
+ function confirmChatActionBatch(batchId) {
+ const actions = chatState.pendingActions[batchId];
+ if (!Array.isArray(actions) || !actions.length) return;
+
+ const allDeletes = actions.every(a => isDeleteActionType_(a.type));
+ const confirmBtn = document.getElementById('confirm-' + batchId);
+ const cancelBtn = document.getElementById('cancel-' + batchId);
+ if (confirmBtn) {
+ confirmBtn.disabled = true;
+ confirmBtn.textContent = allDeletes ? 'Deleting...' : 'Saving...';
+ }
+ if (cancelBtn) cancelBtn.disabled = true;
+
+ google.script.run
+ .withSuccessHandler(res => {
+ if (confirmBtn) confirmBtn.textContent = allDeletes ? 'Deleted All' : 'Confirmed All';
+ if (res && res.data) {
+ state.data = res.data;
+ populateSelectors();
+ renderAll();
+ } else {
+ loadData(false);
+ }
+ const msg = (res && res.message) ? res.message : 'All actions saved to Google Sheet.';
+ appendChatBubble('assistant', msg);
+ chatState.history.push({ role: 'model', text: msg });
+ showToast(allDeletes ? 'Deleted from Google Sheet' : 'Saved to Google Sheet');
+ })
+ .withFailureHandler(err => {
+ if (confirmBtn) {
+ confirmBtn.disabled = false;
+ confirmBtn.textContent = allDeletes ? `Delete All (${actions.length})` : `Confirm All (${actions.length})`;
+ }
+ if (cancelBtn) cancelBtn.disabled = false;
+ const errMsg = formatRpcError_(err, 'Failed to apply actions.');
+ appendChatBubble('error', errMsg);
+ showToast(errMsg, true);
+ })
+ .executeConfirmedActions(actions);
+ }
+
+ function cancelChatAction(actionId) {
+ const confirmBtn = document.getElementById('confirm-' + actionId);
+ const cancelBtn = document.getElementById('cancel-' + actionId);
+ if (confirmBtn) confirmBtn.disabled = true;
+ if (cancelBtn) {
+ cancelBtn.disabled = true;
+ cancelBtn.textContent = 'Cancelled';
+ }
+ appendChatBubble('assistant', 'Action cancelled — no changes were made to the sheet.');
+ }
+
+ function cancelChatActionBatch(batchId) {
+ const confirmBtn = document.getElementById('confirm-' + batchId);
+ const cancelBtn = document.getElementById('cancel-' + batchId);
+ if (confirmBtn) confirmBtn.disabled = true;
+ if (cancelBtn) {
+ cancelBtn.disabled = true;
+ cancelBtn.textContent = 'Cancelled';
+ }
+ appendChatBubble('assistant', 'Actions cancelled — no changes were made to the sheet.');
+ }
+
+ function scrollChatToBottom() {
+ const box = document.getElementById('chatMessages');
+ if (box) box.scrollTop = box.scrollHeight;
+ }
+
+ function openMarkDone(rowNumber) {
+ const item = (state.data.items || []).find(it => it.rowNumber === rowNumber);
+ if (!item) return;
+
+ document.getElementById('mdRowNumber').value = item.rowNumber;
+ document.getElementById('mdTaskSummary').textContent =
+ `${item.task}${item.whoAsset ? ' • ' + item.whoAsset : ''}`;
+ document.getElementById('mdDate').value = state.data.meta.today || getTodayLocal();
+ document.getElementById('mdMileage').value = '';
+ const mdMiGrp = document.getElementById('mdMileageGroup');
+ if (mdMiGrp) mdMiGrp.style.display = isVehicleCategory_(item.category) ? '' : 'none';
+ document.getElementById('mdCost').value = item.costEstimate != null ? item.costEstimate : '';
+ document.getElementById('mdProvider').value = item.provider || '';
+ document.getElementById('mdNotes').value = '';
+ document.getElementById('mdReceipt').value = '';
+ const fileInput = document.getElementById('mdReceiptFile');
+ if (fileInput) fileInput.value = '';
+ const statusEl = document.getElementById('mdUploadStatus');
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ openModal('markDoneModal');
+ }
+
+ function sanitizeFilenamePart_(val) {
+ return String(val || '')
+ .trim()
+ .replace(/[^a-zA-Z0-9]+/g, '_')
+ .replace(/^_+|_+$/g, '');
+ }
+
+ function prepareReceiptPayload_(file, dateDone, task, whoAsset) {
+ return new Promise((resolve, reject) => {
+ const cleanDate = String(dateDone || getTodayLocal()).trim();
+ const cleanTask = sanitizeFilenamePart_(task) || 'Task';
+ const cleanWho = sanitizeFilenamePart_(whoAsset);
+ const namePrefix = cleanWho
+ ? `${cleanDate}_${cleanTask}_${cleanWho}`
+ : `${cleanDate}_${cleanTask}`;
+
+ const reader = new FileReader();
+ reader.onerror = () => reject(new Error('Could not read selected file.'));
+
+ if (file.type && file.type.indexOf('image/') === 0) {
+ reader.onload = ev => {
+ const img = new Image();
+ img.onerror = () => reject(new Error('Could not load selected image.'));
+ img.onload = () => {
+ const maxWidth = 1600;
+ let w = img.width;
+ let h = img.height;
+ if (w > maxWidth) {
+ h = Math.round((h * maxWidth) / w);
+ w = maxWidth;
+ }
+ const canvas = document.createElement('canvas');
+ canvas.width = w;
+ canvas.height = h;
+ const ctx = canvas.getContext('2d');
+ ctx.drawImage(img, 0, 0, w, h);
+ const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+ const base64Data = dataUrl.split(',')[1] || '';
+ resolve({
+ base64Data: base64Data,
+ mimeType: 'image/jpeg',
+ fileName: `${namePrefix}.jpg`
+ });
+ };
+ img.src = ev.target.result;
+ };
+ reader.readAsDataURL(file);
+ } else {
+ const origName = String(file.name || '');
+ const dotIdx = origName.lastIndexOf('.');
+ const ext = dotIdx !== -1 ? origName.slice(dotIdx + 1).toLowerCase() : 'pdf';
+ reader.onload = ev => {
+ const dataUrl = String(ev.target.result || '');
+ const base64Data = dataUrl.split(',')[1] || '';
+ resolve({
+ base64Data: base64Data,
+ mimeType: file.type || 'application/pdf',
+ fileName: `${namePrefix}.${ext}`
+ });
+ };
+ reader.readAsDataURL(file);
+ }
+ });
+ }
+
+ function submitMarkDone(e) {
+ e.preventDefault();
+ const btn = document.getElementById('mdSaveBtn');
+ const statusEl = document.getElementById('mdUploadStatus');
+ const fileInput = document.getElementById('mdReceiptFile');
+ const selectedFile = fileInput && fileInput.files && fileInput.files[0];
+
+ btn.disabled = true;
+ btn.textContent = 'Saving...';
+
+ const rowNumber = Number(document.getElementById('mdRowNumber').value);
+ const item = (state.data.items || []).find(it => it.rowNumber === rowNumber);
+
+ const payload = {
+ rowNumber: rowNumber,
+ dateDone: document.getElementById('mdDate').value,
+ mileage: document.getElementById('mdMileage').value,
+ cost: document.getElementById('mdCost').value,
+ provider: document.getElementById('mdProvider').value,
+ notes: document.getElementById('mdNotes').value,
+ receipt: document.getElementById('mdReceipt').value
+ };
+
+ const sendRequest = () => {
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = 'Save & Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ closeModal('markDoneModal');
+ showToast('Marked done & added to Log');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = 'Save & Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ showToast(err.message || 'Save failed', true);
+ })
+ .markItemDone(payload);
+ };
+
+ if (selectedFile) {
+ if (statusEl) {
+ statusEl.textContent = 'Uploading receipt…';
+ statusEl.style.display = 'block';
+ }
+ prepareReceiptPayload_(
+ selectedFile,
+ payload.dateDone,
+ item ? item.task : '',
+ item ? item.whoAsset : ''
+ )
+ .then(receiptData => {
+ payload.receiptData = receiptData;
+ sendRequest();
+ })
+ .catch(err => {
+ btn.disabled = false;
+ btn.textContent = 'Save & Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ showToast((err && err.message) ? err.message : 'Receipt processing failed', true);
+ });
+ } else {
+ sendRequest();
+ }
+ }
+
+ function submitAddItem(e) {
+ e.preventDefault();
+ const rowNumber = document.getElementById('aiRowNumber').value;
+ const isEdit = Boolean(rowNumber);
+ const btn = document.getElementById('aiSaveBtn');
+ btn.disabled = true;
+ btn.textContent = isEdit ? 'Saving...' : 'Adding...';
+
+ const payload = {
+ rowNumber: isEdit ? Number(rowNumber) : undefined,
+ task: document.getElementById('aiTask').value,
+ category: document.getElementById('aiCategory').value,
+ owner: document.getElementById('aiOwner').value,
+ whoAsset: document.getElementById('aiAsset').value,
+ interval: formatIntervalValue_(document.getElementById('aiIntervalNum').value, document.getElementById('aiIntervalUnit').value),
+ recurrenceBasis: document.getElementById('aiRecurrenceBasis').value,
+ mileageInterval: document.getElementById('aiMileageInt').value,
+ nextDueDate: document.getElementById('aiNextDue').value,
+ lastDoneDate: document.getElementById('aiLastDone').value,
+ lastMileage: document.getElementById('aiLastMileage').value,
+ provider: document.getElementById('aiProvider').value,
+ costEstimate: document.getElementById('aiCost').value,
+ notes: document.getElementById('aiNotes').value,
+ link: document.getElementById('aiLink').value
+ };
+
+ const fnName = isEdit ? 'updateItem' : 'addItem';
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Item';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ e.target.reset();
+ document.getElementById('aiRowNumber').value = '';
+ closeModal('addItemModal');
+ showToast(isEdit ? 'Task updated' : 'Task added');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Item';
+ showToast(err.message || (isEdit ? 'Could not update item' : 'Could not add item'), true);
+ })[fnName](payload);
+ }
+
+ function submitAddLog(e) {
+ e.preventDefault();
+ const btn = document.getElementById('alSaveBtn');
+ const statusEl = document.getElementById('alUploadStatus');
+ const fileInput = document.getElementById('alReceiptFile');
+ const selectedFile = fileInput && fileInput.files && fileInput.files[0];
+
+ btn.disabled = true;
+ btn.textContent = 'Saving...';
+
+ const payload = {
+ task: document.getElementById('alTask').value,
+ category: document.getElementById('alCategory').value,
+ owner: document.getElementById('alOwner').value,
+ whoAsset: document.getElementById('alAsset').value,
+ dateDone: document.getElementById('alDateDone').value,
+ mileage: document.getElementById('alMileage').value,
+ cost: document.getElementById('alCost').value,
+ provider: document.getElementById('alProvider').value,
+ notes: document.getElementById('alNotes').value,
+ receipt: document.getElementById('alReceipt').value
+ };
+
+ const sendRequest = () => {
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = 'Save to Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ if (fileInput) fileInput.value = '';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ e.target.reset();
+ closeModal('addLogModal');
+ showToast('Event added to Log');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = 'Save to Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ showToast((err && err.message) ? err.message : 'Could not add log entry', true);
+ })
+ .addLogEntry(payload);
+ };
+
+ if (selectedFile) {
+ if (statusEl) {
+ statusEl.textContent = 'Uploading receipt…';
+ statusEl.style.display = 'block';
+ }
+ prepareReceiptPayload_(
+ selectedFile,
+ payload.dateDone,
+ payload.task,
+ payload.whoAsset
+ )
+ .then(receiptData => {
+ payload.receiptData = receiptData;
+ sendRequest();
+ })
+ .catch(err => {
+ btn.disabled = false;
+ btn.textContent = 'Save to Log';
+ if (statusEl) {
+ statusEl.style.display = 'none';
+ statusEl.textContent = '';
+ }
+ showToast((err && err.message) ? err.message : 'Receipt processing failed', true);
+ });
+ } else {
+ sendRequest();
+ }
+ }
+
+ function submitEditLog(e) {
+ e.preventDefault();
+ const btn = document.getElementById('elSaveBtn');
+ btn.disabled = true;
+ btn.textContent = 'Saving...';
+
+ const payload = {
+ rowNumber: Number(document.getElementById('elRowNumber').value),
+ task: document.getElementById('elTask').value,
+ category: document.getElementById('elCategory').value,
+ owner: document.getElementById('elOwner').value,
+ whoAsset: document.getElementById('elAsset').value,
+ dateDone: document.getElementById('elDateDone').value,
+ mileage: document.getElementById('elMileage').value,
+ cost: document.getElementById('elCost').value,
+ provider: document.getElementById('elProvider').value,
+ notes: document.getElementById('elNotes').value,
+ receipt: document.getElementById('elReceipt').value
+ };
+
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = 'Save Changes';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ closeModal('editLogModal');
+ showToast('Log entry updated');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = 'Save Changes';
+ showToast(err.message || 'Could not update log entry', true);
+ })
+ .updateLog(payload);
+ }
+
+ function submitAddProject(e) {
+ e.preventDefault();
+ const rowNumber = document.getElementById('apRowNumber').value;
+ const isEdit = Boolean(rowNumber);
+ const btn = document.getElementById('apSaveBtn');
+ btn.disabled = true;
+ btn.textContent = isEdit ? 'Saving...' : 'Adding...';
+
+ const payload = {
+ rowNumber: isEdit ? Number(rowNumber) : undefined,
+ project: document.getElementById('apName').value,
+ category: document.getElementById('apCategory').value,
+ priority: document.getElementById('apPriority').value,
+ status: document.getElementById('apStatus').value,
+ targetDate: document.getElementById('apTargetDate').value,
+ budget: document.getElementById('apBudget').value,
+ notes: document.getElementById('apNotes').value,
+ link: document.getElementById('apLink').value
+ };
+
+ const fnName = isEdit ? 'updateProject' : 'addProject';
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Project';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ e.target.reset();
+ document.getElementById('apRowNumber').value = '';
+ closeModal('addProjectModal');
+ showToast(isEdit ? 'Project updated' : 'Project added');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Project';
+ showToast(err.message || (isEdit ? 'Could not update project' : 'Could not add project'), true);
+ })[fnName](payload);
+ }
+
+ function changeProjectStatus(rowNumber, newStatus) {
+ google.script.run
+ .withSuccessHandler(res => {
+ state.data = res;
+ populateSelectors();
+ renderProjects();
+ showToast(`Updated status to ${newStatus}`);
+ })
+ .withFailureHandler(err => {
+ showToast(err.message || 'Update failed', true);
+ })
+ .updateProjectStatus(rowNumber, newStatus);
+ }
+
+ function submitAddVendor(e) {
+ e.preventDefault();
+ const rowNumber = document.getElementById('avRowNumber').value;
+ const isEdit = Boolean(rowNumber);
+ const btn = document.getElementById('avSaveBtn');
+ btn.disabled = true;
+ btn.textContent = isEdit ? 'Saving...' : 'Adding...';
+
+ const payload = {
+ rowNumber: isEdit ? Number(rowNumber) : undefined,
+ name: document.getElementById('avName').value,
+ category: document.getElementById('avCategory').value,
+ service: document.getElementById('avService').value,
+ phone: document.getElementById('avPhone').value,
+ email: document.getElementById('avEmail').value,
+ website: document.getElementById('avWebsite').value,
+ address: document.getElementById('avAddress').value,
+ contactPerson: document.getElementById('avContact').value,
+ notes: document.getElementById('avNotes').value
+ };
+
+ const fnName = isEdit ? 'updateVendor' : 'addVendor';
+ google.script.run
+ .withSuccessHandler(res => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Vendor';
+ state.data = res;
+ populateSelectors();
+ renderAll();
+ e.target.reset();
+ document.getElementById('avRowNumber').value = '';
+ closeModal('addVendorModal');
+ showToast(isEdit ? 'Vendor updated' : 'Vendor added');
+ })
+ .withFailureHandler(err => {
+ btn.disabled = false;
+ btn.textContent = isEdit ? 'Save Changes' : 'Add Vendor';
+ showToast(err.message || (isEdit ? 'Could not update vendor' : 'Could not add vendor'), true);
+ })[fnName](payload);
+ }
+
+ function openModal(id) {
+ const el = document.getElementById(id);
+ if (!el) return;
+ const form = el.querySelector('form');
+ if (form) el.dataset.initialFormState = serializeFormState_(form);
+ else delete el.dataset.initialFormState;
+ el.classList.add('open');
+ }
+ function closeModal(id) {
+ const el = document.getElementById(id);
+ if (!el) return;
+ delete el.dataset.initialFormState;
+ el.classList.remove('open');
+ }
+ function backdropClose(e, id) { if (e.target.id === id) requestCloseModal(id); }
+
+ let toastTimer = null;
+ function showToast(msg, isError) {
+ const el = document.getElementById('toast');
+ el.textContent = msg;
+ el.className = 'toast show' + (isError ? ' error' : '');
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
+ }
+
+ function statusClass(s) {
+ const lower = (s || '').toLowerCase();
+ if (lower === 'overdue') return 'overdue';
+ if (lower === 'due soon') return 'duesoon';
+ if (lower === 'scheduled') return 'scheduled';
+ if (lower === 'snoozed') return 'snoozed';
+ if (lower === 'ok') return 'ok';
+ return 'asneeded';
+ }
+
+ function safeUrl(url) {
+ const s = (url || '').trim();
+ if (!s) return '';
+ if (/^https?:\/\//i.test(s)) return s;
+ return 'https://' + s;
+ }
+
+ function getTodayLocal() {
+ const d = new Date();
+ const pad = n => String(n).padStart(2, '0');
+ return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+ }
+
+ function escapeHtml(str) {
+ return String(str == null ? '' : str)
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;')
+ .replace(/"/g, '&quot;')
+ .replace(/'/g, '&#39;');
+ }
+
+ function escapeAttr(str) {
+ return escapeHtml(str);
+ }
+ </script>
+</body>
+</html>
