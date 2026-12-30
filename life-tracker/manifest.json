@@ -3,7 +3,7 @@
   "short_name": "Life Tracker",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#151c24",
+  "background_color": "#ffffff",
   "theme_color": "#0f172a",
   "icons": [
     {
@@ -12,7 +12,7 @@
       "type": "image/png"
     },
     {
-      "src": "apple-touch-icon.png",
+      "src": "apple-touch-icon.png?v=2",
       "sizes": "180x180",
       "type": "image/png"
     }
