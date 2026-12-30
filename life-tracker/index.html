@@ -4288,6 +4288,9 @@
  add_item: 'Add Item',
  add_project_journal: 'Project Journal',
  add_vendor: 'Add Vendor',
+ complete_chore: 'Complete Chore',
+ skip_chore: 'Skip Chore',
+ add_chore: 'Add Chore',
  delete_item: 'Delete Item',
  delete_log: 'Delete Log Entry',
  delete_project: 'Delete Project',
@@ -4336,6 +4339,23 @@
  if (action.email) rows.push(`<div class="action-field"><span>Email</span><strong>${escapeHtml(action.email)}</strong></div>`);
  if (action.website) rows.push(`<div class="action-field"><span>Website</span><strong>${escapeHtml(action.website)}</strong></div>`);
  if (action.address) rows.push(`<div class="action-field"><span>Address</span><strong>${escapeHtml(action.address)}</strong></div>`);
+ } else if (action.type === 'complete_chore') {
+ cardTitle = 'Confirm Chore Complete';
+ rows.push(`<div class="action-field"><span>Chore</span><strong>${escapeHtml(action.choreName || action.taskName || '—')}</strong></div>`);
+ if (action.room) rows.push(`<div class="action-field"><span>Room / Area</span><strong>${escapeHtml(action.room)}</strong></div>`);
+ rows.push(`<div class="action-field"><span>Date</span><strong>${escapeHtml(action.dateDone || action.dateStr || 'Today')}</strong></div>`);
+ if (action.notes) rows.push(`<div class="action-field"><span>Notes</span><strong>${escapeHtml(action.notes)}</strong></div>`);
+ } else if (action.type === 'skip_chore') {
+ cardTitle = 'Confirm Skip Chore';
+ rows.push(`<div class="action-field"><span>Chore</span><strong>${escapeHtml(action.choreName || action.taskName || '—')}</strong></div>`);
+ if (action.room) rows.push(`<div class="action-field"><span>Room / Area</span><strong>${escapeHtml(action.room)}</strong></div>`);
+ if (action.notes) rows.push(`<div class="action-field"><span>Notes</span><strong>${escapeHtml(action.notes)}</strong></div>`);
+ } else if (action.type === 'add_chore') {
+ cardTitle = 'Confirm New Chore';
+ rows.push(`<div class="action-field"><span>Chore</span><strong>${escapeHtml(action.choreName || action.taskName || '—')}</strong></div>`);
+ if (action.room) rows.push(`<div class="action-field"><span>Room / Area</span><strong>${escapeHtml(action.room)}</strong></div>`);
+ if (action.intervalDays) rows.push(`<div class="action-field"><span>Interval</span><strong>Every ${escapeHtml(action.intervalDays)} days</strong></div>`);
+ if (action.notes) rows.push(`<div class="action-field"><span>Notes</span><strong>${escapeHtml(action.notes)}</strong></div>`);
  } else if (action.type === 'set_scheduled') {
  cardTitle = 'Confirm Schedule Update';
  rows.push(`<div class="action-field"><span>Scheduled Date</span><strong>${escapeHtml(action.dateStr || 'Clear')}</strong></div>`);
@@ -4417,6 +4437,8 @@
  if (rowBadge) metaParts.push(rowBadge);
  if (action.type === 'set_scheduled') metaParts.push(action.dateStr ? `Date: ${action.dateStr}` : 'Clear date');
  if ((action.type === 'mark_done' || action.type === 'log_entry') && action.dateDone) metaParts.push(`Done: ${action.dateDone}`);
+ if (action.type === 'add_chore' && action.room) metaParts.push(action.room);
+ if (action.type === 'add_chore' && action.intervalDays) metaParts.push(`Every ${action.intervalDays}d`);
  if (action.summaryText) metaParts.push(action.summaryText);
 
  return `
