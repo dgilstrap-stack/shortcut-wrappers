@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <meta name="lt-build" content="2027-01-01T09:05:00Z-stage3">
+  <meta name="lt-build" content="2027-01-01T09:20:00Z-promote-task-fix">
   <title>Life Tracker</title>
   <style>
 
@@ -1635,6 +1635,33 @@
     .pill-spent-over { background: rgba(220,38,38,0.12); color: #dc2626; border: 1px solid rgba(220,38,38,0.3); }
     [data-theme="dark"] .loc-pill:not(.active) { background: rgba(255,255,255,0.06); }
     [data-theme="dark"] .pill-loc { background: rgba(45,212,191,0.16); color: #5eead4; border-color: rgba(45,212,191,0.3); }
+
+  
+    /* Fix iOS Safari date/time input overflow & overlap inside modal form rows */
+    .form-row > *,
+    .form-grid > * { min-width: 0; }
+    .form-row input.form-control,
+    .form-row select.form-control,
+    .form-group input[type="date"],
+    .form-group input[type="time"] {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    #projectUpdateModal .form-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+    #projectUpdateModal .form-control[type="date"],
+    #projectUpdateModal .form-control[type="number"] {
+      height: 42px;
+      line-height: normal;
+      -webkit-appearance: none;
+      appearance: none;
+    }
 
   </style>
   <script>
@@ -3302,14 +3329,29 @@
  function promoteProjectToTask(rowNumber) {
    const p = (state.data.projects || []).find(x => x.rowNumber === rowNumber);
    if (!p) return;
-   openAddItem();
+   const form = document.getElementById('addItemForm');
+   if (form) form.reset();
    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+   setVal('aiRowNumber', '');
+   setTxt('aiModalTitle', 'Add Task');
+   setTxt('aiSaveBtn', 'Add Task');
+   const mdBtn = document.getElementById('aiMarkDoneBtn');
+   if (mdBtn) mdBtn.style.display = 'none';
    setVal('aiTask', p.project || '');
    setVal('aiCategory', p.category || '');
+   setVal('aiOwner', (state.data.meta && state.data.meta.activeUser && state.data.meta.activeUser.name) || 'Household');
    setVal('aiProvider', p.vendor || '');
-   setVal('aiWhoAsset', p.asset || '');
+   setVal('aiAsset', p.asset || '');
    setVal('aiLocation', p.location || '');
+   setVal('aiIntervalNum', '');
+   setVal('aiIntervalUnit', 'Months');
+   setVal('aiRecurrenceBasis', 'Last Done Date');
+   setVal('aiNextDue', '');
+   setVal('aiLastDone', '');
    setVal('aiNotes', `From project: ${p.project}${p.notes ? '\n' + p.notes : ''}`);
+   if (typeof updateItemCategoryFields === 'function') updateItemCategoryFields(p.category || '');
+   openModal('addItemModal');
  }
 
  function renderItems() {
