@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Houston Move">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>Houston Move</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    overflow: hidden; background: #0f766e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  iframe {
+    border: 0; width: 100%; height: 100%;
+    display: block; background: #f1f5f9;
+  }
+  .fallback {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    color: #fff; text-align: center; padding: 24px; z-index: 1;
+  }
+  .fallback a {
+    color: #0f766e; background: #fff; text-decoration: none;
+    font-weight: 700; padding: 10px 18px; border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+  <div class="fallback" id="fb">
+    <div style="font-size:20px;font-weight:700;">Houston Move</div>
+    <div style="font-size:14px;opacity:.9;">Loading your apartment planner…</div>
+    <a href="https://script.google.com/macros/s/AKfycbwbuuFAhKxiT6hmTo02FzfM-wtGL14tbW-YaG41BW_rqxT2zU58QfYrZMb0SBalLvaWOw/exec">Open App Directly</a>
+  </div>
+  <iframe
+    src="https://script.google.com/macros/s/AKfycbwbuuFAhKxiT6hmTo02FzfM-wtGL14tbW-YaG41BW_rqxT2zU58QfYrZMb0SBalLvaWOw/exec"
+    allow="clipboard-read; clipboard-write"
+    onload="document.getElementById('fb').style.display='none';"
+    style="position:relative;z-index:2;"
+  ></iframe>
+</body>
+</html>
