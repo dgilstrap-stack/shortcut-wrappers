@@ -1,0 +1,22 @@
+{
+  "name": "Houston Move",
+  "short_name": "Houston Move",
+  "description": "Household purchases plan, floor-plan fit checker, and move tracker for December 2027.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
