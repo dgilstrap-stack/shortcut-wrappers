@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <meta name="lt-build" content="2026-12-31T12:35:00Z-tasks-tab">
+  <meta name="lt-build" content="2027-01-01T07:45:00Z-stage1">
   <title>Life Tracker</title>
   <style>
 
@@ -1582,7 +1582,34 @@
       line-height: 1;
     }
 
- </style>
+ 
+    /* === Stage 1: Quick-Filter Pills, Spend Rollup Tabs & Asset Profile Drawer === */
+    .quick-filter-bar { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .quick-filter-bar::-webkit-scrollbar { display: none; }
+    .qf-pill { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-alt, #f1f5f9); color: var(--text); font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; white-space: nowrap; }
+    .qf-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .spend-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .spend-tab-btn { flex: 1; border: 1px solid var(--border); background: var(--surface, #fff); color: var(--text-muted, #64748b); font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+    .spend-tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .spend-bar-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .spend-bar-row:last-child { border-bottom: none; }
+    .spend-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .spend-bar-track { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .spend-bar-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width .25s ease; }
+    .ap-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .ap-section h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #64748b); }
+    .ap-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .ap-stat { background: var(--surface-alt, #f1f5f9); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .ap-stat .ap-val { font-size: 15px; font-weight: 700; color: var(--text); }
+    .ap-stat .ap-lbl { font-size: 11px; color: var(--text-muted, #64748b); }
+    .ap-mini-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .ap-mini-row:last-child { border-bottom: none; }
+    .ap-mini-sub { font-size: 11px; color: var(--text-muted, #64748b); }
+    [data-theme="dark"] .qf-pill:not(.active),
+    [data-theme="dark"] .ap-stat { background: rgba(255,255,255,0.06); }
+    [data-theme="dark"] .spend-tab-btn:not(.active) { background: rgba(255,255,255,0.04); }
+
+  </style>
   <script>
     (function() {
       try {
@@ -1637,6 +1664,7 @@
           </button>
         </div>
         <div id="itemOwnerPills" class="cat-pills-bar"></div>
+<div id="itemQuickFilterBar" class="quick-filter-bar"></div>
         <div id="itemCategoryPills" class="cat-pills-bar"></div>
         <div id="itemFilterDrawer" class="collapsible-filters">
           <div class="filter-row four-col">
@@ -1910,7 +1938,22 @@
   </div>
 
     <datalist id="categoryOptions"></datalist><datalist id="vendorOptions"></datalist><datalist id="assetOptions"></datalist><datalist id="priorityOptions"></datalist><datalist id="projectStatusOptions"></datalist><datalist id="serviceOptions"></datalist><datalist id="ownerOptions"></datalist>
-  <div id="addChoreModal" class="modal-backdrop" onclick="backdropClose(event, 'addChoreModal')">
+  
+<div id="assetProfileModal" class="modal-backdrop" onclick="backdropClose(event, 'assetProfileModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 id="assetProfileTitle">Asset Details</h3>
+      <button type="button" class="modal-close" onclick="closeModal('assetProfileModal')" aria-label="Close">&times;</button>
+    </div>
+    <div id="assetProfileBody" class="modal-body" style="max-height:70vh;overflow-y:auto;"></div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-secondary" onclick="closeModal('assetProfileModal')">Close</button>
+      <button type="button" class="btn btn-primary" id="assetProfileEditBtn">Edit Asset</button>
+    </div>
+  </div>
+</div>
+
+<div id="addChoreModal" class="modal-backdrop" onclick="backdropClose(event, 'addChoreModal')">
     <div class="modal-sheet">
       <div class="modal-header">
         <h2 id="acModalTitle">Add Chore</h2>
@@ -3051,7 +3094,112 @@
  }).join('');
  bar.innerHTML = allBtn + ownerBtns;
  }
+ 
+ // === Stage 1: Quick-Filter Presets, Spend Rollup Tabs & Asset Profile Drawer ===
+ let activeQuickFilter = '';
+ let logSpendMode = 'asset';
+
+ function isConventionTask_(it) {
+   const blob = `${it.task || ''} ${it.category || ''} ${it.notes || ''}`.toLowerCase();
+   return /convention|\bcon\b|\bpax\b|kubla|dundracon|dice tower|\bbgg\b|ragecon|bing bong/.test(blob);
+ }
+
+ function toggleQuickFilter(preset) {
+   activeQuickFilter = (activeQuickFilter === preset) ? '' : preset;
+   renderItems();
+ }
+
+ function renderQuickFilterBar_() {
+   const bar = document.getElementById('itemQuickFilterBar');
+   if (!bar) return;
+   const presets = [
+     { id: 'needs_booking', label: 'Needs Booking' },
+     { id: 'this_month', label: 'Due This Month' },
+     { id: 'scheduled', label: 'Scheduled' },
+     { id: 'conventions', label: 'Conventions' },
+   ];
+   bar.innerHTML = presets.map(p => {
+     const on = activeQuickFilter === p.id;
+     return `<button type="button" class="qf-pill${on ? ' active' : ''}" aria-pressed="${on}" onclick="toggleQuickFilter('${p.id}')">${p.label}</button>`;
+   }).join('');
+ }
+
+ function setLogSpendMode(mode) {
+   logSpendMode = mode;
+   renderLogs();
+ }
+
+ function openAssetProfile(rowNumber) {
+   const a = (state.data.assets || []).find(x => x.rowNumber === rowNumber);
+   if (!a) return;
+   const titleEl = document.getElementById('assetProfileTitle');
+   const bodyEl = document.getElementById('assetProfileBody');
+   const editBtn = document.getElementById('assetProfileEditBtn');
+   if (!titleEl || !bodyEl || !editBtn) return;
+
+   titleEl.textContent = a.name || 'Asset Details';
+   editBtn.onclick = () => {
+     closeModal('assetProfileModal');
+     openEdit('asset', rowNumber);
+   };
+
+   const key = String(a.name || '').trim().toLowerCase();
+   const linkedTasks = (state.data.items || []).filter(it => String(it.whoAsset || '').trim().toLowerCase() === key);
+   const linkedLogs = (state.data.logs || []).filter(l => String(l.whoAsset || '').trim().toLowerCase() === key);
+   const linkedProjects = (state.data.projects || []).filter(p => String(p.asset || '').trim().toLowerCase() === key);
+
+   const totalSpent = linkedLogs.reduce((sum, l) => {
+     const c = Number(l.cost);
+     return sum + (l.cost != null && !Number.isNaN(c) ? c : 0);
+   }, 0);
+   const overdueCount = linkedTasks.filter(it => String(it.status || '').toLowerCase() === 'overdue').length;
+
+   const d = a.details || {};
+   const fields = (typeof ASSET_FIELD_DEFS !== 'undefined' && ASSET_FIELD_DEFS[a.type]) || [];
+   const specRows = [];
+   if (a.type) specRows.push(`<div class="ap-mini-row"><span class="ap-mini-sub">Type</span><strong>${escapeHtml(a.type)}</strong></div>`);
+   if (a.yearPurchased != null && a.yearPurchased !== '') specRows.push(`<div class="ap-mini-row"><span class="ap-mini-sub">Purchased</span><strong>${escapeHtml(a.yearPurchased)}</strong></div>`);
+   fields.forEach(f => {
+     if (f.isMileageCol) {
+       if (a.mileage != null && a.mileage !== '') specRows.push(`<div class="ap-mini-row"><span class="ap-mini-sub">Mileage</span><strong>${Number(a.mileage).toLocaleString()} mi</strong></div>`);
+     } else if (d[f.key]) {
+       specRows.push(`<div class="ap-mini-row"><span class="ap-mini-sub">${escapeHtml(f.label)}</span><strong>${escapeHtml(d[f.key])}</strong></div>`);
+     }
+   });
+   if (a.notes) specRows.push(`<div class="ap-mini-row" style="flex-direction:column;align-items:flex-start;"><span class="ap-mini-sub">Notes</span><span>${escapeHtml(a.notes)}</span></div>`);
+
+   const tasksHtml = linkedTasks.length
+     ? linkedTasks.slice(0, 8).map(it => {
+         const st = String(it.status || 'As Needed');
+         const stCls = st.toLowerCase().replace(/[^a-z]/g, '');
+         return `<div class="ap-mini-row"><div><div><strong>${escapeHtml(it.task)}</strong></div><div class="ap-mini-sub">Next: ${escapeHtml(it.nextDueDate || '—')}${it.provider ? ' • ' + escapeHtml(it.provider) : ''}</div></div><span class="badge ${stCls}">${escapeHtml(st)}</span></div>`;
+       }).join('')
+     : '<div class="ap-mini-sub">No linked tasks.</div>';
+
+   const projHtml = linkedProjects.length
+     ? linkedProjects.map(p => `<div class="ap-mini-row"><div><strong>${escapeHtml(p.project)}</strong><div class="ap-mini-sub">${escapeHtml(p.targetDate || 'No target date')}</div></div><span class="pill">${escapeHtml(p.status || 'Active')}</span></div>`).join('')
+     : '';
+
+   const logsHtml = linkedLogs.length
+     ? linkedLogs.slice(0, 8).map(l => `<div class="ap-mini-row"><div><div><strong>${escapeHtml(l.task)}</strong></div><div class="ap-mini-sub">${escapeHtml(l.dateDone || '—')}${l.provider ? ' • ' + escapeHtml(l.provider) : ''}${l.mileage != null ? ' • ' + Number(l.mileage).toLocaleString() + ' mi' : ''}</div></div><span class="pill">${l.cost != null ? '$' + Number(l.cost).toFixed(2) : '—'}</span></div>`).join('')
+     : '<div class="ap-mini-sub">No log history yet.</div>';
+
+   bodyEl.innerHTML = `
+     <div class="ap-stat-row">
+       <div class="ap-stat"><div class="ap-val">$${totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div><div class="ap-lbl">Total Spent</div></div>
+       <div class="ap-stat"><div class="ap-val">${linkedTasks.length}${overdueCount ? ` <span style="color:#dc2626;">(${overdueCount}!)</span>` : ''}</div><div class="ap-lbl">Tasks</div></div>
+       <div class="ap-stat"><div class="ap-val">${linkedLogs.length}</div><div class="ap-lbl">Log Entries</div></div>
+     </div>
+     ${specRows.length ? `<div class="ap-section"><h4>Specs & Details</h4>${specRows.join('')}</div>` : ''}
+     <div class="ap-section"><h4>Tasks (${linkedTasks.length})</h4>${tasksHtml}</div>
+     ${projHtml ? `<div class="ap-section"><h4>Linked Projects (${linkedProjects.length})</h4>${projHtml}</div>` : ''}
+     <div class="ap-section"><h4>Recent Log History (${linkedLogs.length})</h4>${logsHtml}</div>
+   `;
+   openModal('assetProfileModal');
+ }
+
  function renderItems() {
+ renderQuickFilterBar_();
  renderOwnerPills_();
  renderCategoryPills('itemCategoryPills', 'filterCategory', 'renderItems');
  renderUpNextStrip();
@@ -3088,6 +3236,18 @@
  const filtered = items.filter(it => {
  if (catFilterActive && !isCategorySelected_('filterCategory', it.category)) return false;
  if (selectedStatus !== 'All' && (it.status || '').trim() !== selectedStatus) return false;
+ if (activeQuickFilter === 'needs_booking') {
+   const st = (it.status || '').trim();
+   if (st !== 'Overdue' && st !== 'Due Soon') return false;
+ } else if (activeQuickFilter === 'this_month') {
+   const ym = ((state.data.meta && state.data.meta.today) || getTodayLocal()).slice(0, 7);
+   if (!String(it.nextDueDate || '').startsWith(ym)) return false;
+ } else if (activeQuickFilter === 'scheduled') {
+   if ((it.status || '').trim() !== 'Scheduled') return false;
+ } else if (activeQuickFilter === 'conventions') {
+   if (!isConventionTask_(it)) return false;
+ }
+ 
  if (ownerFilterActive) {
    const effectiveOwner = String(it.owner || '').trim() || 'Household';
    if (!state.selectedOwners.has(effectiveOwner.toLowerCase())) return false;
@@ -3253,6 +3413,7 @@
    if (e && e.target && e.target.closest('button, a, select, input, textarea, .schedule-editor, .card-actions')) {
      return;
    }
+   if (type === 'asset') { openAssetProfile(rowNumber); return; }
    openEdit(type, rowNumber);
  }
 
@@ -3826,20 +3987,40 @@
  return;
  }
  const totalSpend = withCost.reduce((sum, l) => sum + Number(l.cost), 0);
- const byAsset = {};
+ const groups = {};
  withCost.forEach(l => {
- const key = (l.whoAsset || 'Unassigned').trim() || 'Unassigned';
- byAsset[key] = (byAsset[key] || 0) + Number(l.cost);
+   let key = 'Unassigned';
+   if (logSpendMode === 'year') {
+     key = (l.dateDone || '').slice(0, 4) || 'Unknown';
+   } else if (logSpendMode === 'category') {
+     key = (l.category || 'Uncategorized').trim() || 'Uncategorized';
+   } else {
+     key = (l.whoAsset || 'Unassigned').trim() || 'Unassigned';
+   }
+   groups[key] = (groups[key] || 0) + Number(l.cost);
  });
- const topAssets = Object.entries(byAsset)
- .sort((a, b) => b[1] - a[1])
- .slice(0, 5);
- const rowsHtml = topAssets.map(([name, amt]) => `
- <div class="upnext-row">
- <div class="upnext-row-main"><strong>${escapeHtml(name)}</strong></div>
- <span class="pill">$${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
- </div>
- `).join('');
+ const entries = Object.entries(groups).sort((a, b) =>
+   logSpendMode === 'year' ? b[0].localeCompare(a[0]) : b[1] - a[1]
+ ).slice(0, 8);
+ const maxAmt = entries.reduce((m, [, v]) => Math.max(m, v), 0) || 1;
+ const rowsHtml = entries.map(([name, amt]) => {
+   const pct = Math.max(4, Math.round((amt / maxAmt) * 100));
+   const share = totalSpend > 0 ? Math.round((amt / totalSpend) * 100) : 0;
+   return `
+   <div class="spend-bar-row">
+     <div class="spend-bar-top">
+       <strong>${escapeHtml(name)}</strong>
+       <span>$${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="ap-mini-sub">(${share}%)</span></span>
+     </div>
+     <div class="spend-bar-track"><div class="spend-bar-fill" style="width:${pct}%"></div></div>
+   </div>`;
+ }).join('');
+ const tabsHtml = `
+   <div class="spend-tabs">
+     <button type="button" class="spend-tab-btn${logSpendMode === 'asset' ? ' active' : ''}" onclick="setLogSpendMode('asset')">By Asset</button>
+     <button type="button" class="spend-tab-btn${logSpendMode === 'category' ? ' active' : ''}" onclick="setLogSpendMode('category')">By Category</button>
+     <button type="button" class="spend-tab-btn${logSpendMode === 'year' ? ' active' : ''}" onclick="setLogSpendMode('year')">By Year</button>
+   </div>`;
  strip.style.display = 'block';
  strip.classList.toggle('collapsed', logSpendCollapsed);
  strip.innerHTML = `
@@ -3850,7 +4031,7 @@
  </span>
  <span class="upnext-chevron" aria-hidden="true">▼</span>
  </button>
- <div class="upnext-body">${rowsHtml}</div>
+ <div class="upnext-body">${tabsHtml}${rowsHtml}</div>
  `;
  }
 
