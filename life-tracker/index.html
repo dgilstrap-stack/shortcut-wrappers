@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <meta name="lt-build" content="2027-01-01T08:52:00Z-sched-time">
+  <meta name="lt-build" content="2027-01-01T09:05:00Z-stage3">
   <title>Life Tracker</title>
   <style>
 
@@ -1617,6 +1617,25 @@
     [data-theme="dark"] .chore-bal-chip:not(.warn) { background: rgba(255,255,255,0.06); }
     .toast-cal-link { color: #6ee7b7; font-weight: 700; text-decoration: underline; margin-left: 8px; }
 
+  
+    /* Schedule editor: balanced 2-row layout on mobile so Clear never wraps alone */
+    .schedule-editor { flex-direction: column; align-items: stretch; gap: 8px; }
+    .schedule-editor-row { display: flex; gap: 8px; align-items: center; }
+    .schedule-editor-row input[type="date"],
+    .schedule-editor-row input[type="time"] { flex: 1 1 0; min-width: 0; max-width: none !important; padding: 7px 10px; font-size: 13px; }
+    .schedule-editor-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .schedule-editor-actions .btn { flex: 1 1 0; }
+
+  
+    /* === Stage 3: Two-Home Location Switcher & Project Spend Pill === */
+    .loc-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; }
+    .loc-pill { border: 1px solid var(--border); background: var(--surface-alt, #f1f5f9); color: var(--text); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+    .loc-pill.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .pill-loc { background: rgba(15,118,110,0.12); color: #0f766e; border: 1px solid rgba(15,118,110,0.28); }
+    .pill-spent-over { background: rgba(220,38,38,0.12); color: #dc2626; border: 1px solid rgba(220,38,38,0.3); }
+    [data-theme="dark"] .loc-pill:not(.active) { background: rgba(255,255,255,0.06); }
+    [data-theme="dark"] .pill-loc { background: rgba(45,212,191,0.16); color: #5eead4; border-color: rgba(45,212,191,0.3); }
+
   </style>
   <script>
     (function() {
@@ -1673,6 +1692,7 @@
         </div>
         <div id="itemOwnerPills" class="cat-pills-bar"></div>
 <div id="itemQuickFilterBar" class="quick-filter-bar"></div>
+<div id="itemLocationBar" class="loc-bar"></div>
         <div id="itemCategoryPills" class="cat-pills-bar"></div>
         <div id="itemFilterDrawer" class="collapsible-filters">
           <div class="filter-row four-col">
@@ -1744,6 +1764,7 @@
           </button>
         </div>
         <div id="projectCategoryPills" class="cat-pills-bar"></div>
+<div id="projectLocationBar" class="loc-bar"></div>
         <div id="projectFilterDrawer" class="collapsible-filters">
           <div class="filter-row">
             <select id="filterProjectCategory" class="filter-select" onchange="syncCategoryFilterFromSelect_('filterProjectCategory', renderProjects)"><option value="All">All Categories</option></select>
@@ -1764,6 +1785,7 @@
           </button>
         </div>
         <div id="vendorCategoryPills" class="cat-pills-bar"></div>
+<div id="vendorLocationBar" class="loc-bar"></div>
         <div id="vendorFilterDrawer" class="collapsible-filters">
           <div class="filter-row two-col">
             <select id="filterVendorCategory" class="filter-select" onchange="syncCategoryFilterFromSelect_('filterVendorCategory', renderVendors)"><option value="All">All Categories</option></select>
@@ -1836,11 +1858,11 @@
 
   <div id="markDoneModal" class="modal-backdrop" onclick="backdropClose(event, 'markDoneModal')"><div class="modal-sheet"><div class="modal-header"><h2>Mark Done</h2><button class="close-btn" onclick="closeModal('markDoneModal')">×</button></div><div id="mdTaskSummary" class="notes" style="margin-bottom:12px;"></div><form onsubmit="submitMarkDone(event)"><input type="hidden" id="mdRowNumber" /><div class="form-row"><div class="form-group"><label for="mdDate">Date Done</label><input id="mdDate" class="form-control" type="date" required /></div><div class="form-group" id="mdMileageGroup"><label for="mdMileage">Mileage (optional)</label><input id="mdMileage" class="form-control" type="number" inputmode="numeric" /></div></div><div class="form-row"><div class="form-group"><label for="mdCost">Cost ($)</label><input id="mdCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div><div class="form-group"><label for="mdProvider">Provider / Vendor</label><input id="mdProvider" class="form-control" list="vendorOptions" /></div></div><div class="form-group"><label for="mdNotes">Notes</label><textarea id="mdNotes" class="form-control"></textarea></div><div class="form-group"><label for="mdReceipt">Receipt URL (optional)</label><input id="mdReceipt" class="form-control" type="url" /></div><div class="form-group"><label for="mdReceiptFile">Attach Receipt Photo / PDF</label><input id="mdReceiptFile" class="form-control" type="file" accept="image/*,application/pdf" /><div id="mdUploadStatus" style="display:none;font-size:12px;color:var(--muted);margin-top:5px;"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('markDoneModal')">Cancel</button><button type="submit" class="btn btn-primary" id="mdSaveBtn">Save &amp; Log</button></div></form></div></div>
   <div id="deleteItemModal" class="modal-backdrop" onclick="backdropClose(event, 'deleteItemModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="diModalTitle">Delete Task</h2><button class="close-btn" onclick="closeModal('deleteItemModal')">×</button></div><input type="hidden" id="diType" value="item" /><input type="hidden" id="diRowNumber" /><div id="diTaskSummary" class="notes" style="margin-bottom:12px;"></div><p id="diModalBody" style="margin:0 0 14px;font-size:14px;color:var(--muted);">Are you sure you want to delete this task?</p><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('deleteItemModal')">Cancel</button><button type="button" class="btn btn-primary" id="diConfirmBtn" style="background:var(--danger);" onclick="submitDeleteRecord()">Delete</button></div></div></div>
-  <div id="addItemModal" class="modal-backdrop" onclick="backdropClose(event, 'addItemModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="aiModalTitle">Add Task</h2><button class="close-btn" onclick="closeModal('addItemModal')">×</button></div><form id="addItemForm" onsubmit="submitAddItem(event)"><input type="hidden" id="aiRowNumber" /><div class="form-group"><label for="aiTask">Task</label><input id="aiTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="aiCategory">Category</label><input id="aiCategory" class="form-control" list="categoryOptions" oninput="updateItemCategoryFields()" onchange="updateItemCategoryFields()" /></div><div class="form-group"><label for="aiOwner">Owner</label><input id="aiOwner" class="form-control" list="ownerOptions" required placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="aiAsset">Asset (optional)</label><select id="aiAsset" class="form-control"><option value="">None</option></select></div><div class="form-row"><div class="form-group"><label for="aiIntervalNum">Interval</label><div style="display:flex;gap:6px;"><input id="aiIntervalNum" class="form-control" type="number" min="1" step="1" inputmode="numeric" placeholder="#" style="width:68px;flex-shrink:0;" /><select id="aiIntervalUnit" class="form-control" style="flex:1;"><option value="Days">Days</option><option value="Weeks">Weeks</option><option value="Months" selected>Months</option><option value="Years">Years</option></select></div></div><div class="form-group"><label for="aiRecurrenceBasis">Recurrence Measured From</label><select id="aiRecurrenceBasis" class="form-control"><option value="Last Done Date">Last Done Date</option><option value="Previous Due Date">Previous Due Date</option></select></div></div><div class="form-row"><div class="form-group" id="aiMileageIntGroup"><label for="aiMileageInt">Mileage Interval</label><input id="aiMileageInt" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group" id="aiLastMileageGroup"><label for="aiLastMileage">Last Mileage</label><input id="aiLastMileage" class="form-control" type="number" inputmode="numeric" /></div></div><div class="form-row"><div class="form-group"><label for="aiNextDue">Due Date (optional override)</label><input id="aiNextDue" class="form-control" type="date" /></div><div class="form-group"><label for="aiLastDone">Last Done Date (optional)</label><input id="aiLastDone" class="form-control" type="date" /></div></div><div class="form-row"><div class="form-group"><label for="aiProvider">Provider / Vendor</label><input id="aiProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="aiCost">Cost Estimate ($)</label><input id="aiCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="aiNotes">Notes</label><textarea id="aiNotes" class="form-control"></textarea></div><div class="form-group"><label for="aiLink">Link</label><input id="aiLink" class="form-control" type="url" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="aiMarkDoneBtn" style="display:none;" onclick="markDoneFromTaskModal()">✓ Mark Done</button><button type="button" class="btn btn-secondary" onclick="closeModal('addItemModal')">Cancel</button><button type="submit" class="btn btn-primary" id="aiSaveBtn">Add Task</button></div></form></div></div>
+  <div id="addItemModal" class="modal-backdrop" onclick="backdropClose(event, 'addItemModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="aiModalTitle">Add Task</h2><button class="close-btn" onclick="closeModal('addItemModal')">×</button></div><form id="addItemForm" onsubmit="submitAddItem(event)"><input type="hidden" id="aiRowNumber" /><div class="form-group"><label for="aiTask">Task</label><input id="aiTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="aiCategory">Category</label><input id="aiCategory" class="form-control" list="categoryOptions" oninput="updateItemCategoryFields()" onchange="updateItemCategoryFields()" /></div><div class="form-group"><label for="aiOwner">Owner</label><input id="aiOwner" class="form-control" list="ownerOptions" required placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="aiAsset">Asset (optional)</label><select id="aiAsset" class="form-control"><option value="">None</option></select></div><div class="form-row"><div class="form-group"><label for="aiIntervalNum">Interval</label><div style="display:flex;gap:6px;"><input id="aiIntervalNum" class="form-control" type="number" min="1" step="1" inputmode="numeric" placeholder="#" style="width:68px;flex-shrink:0;" /><select id="aiIntervalUnit" class="form-control" style="flex:1;"><option value="Days">Days</option><option value="Weeks">Weeks</option><option value="Months" selected>Months</option><option value="Years">Years</option></select></div></div><div class="form-group"><label for="aiRecurrenceBasis">Recurrence Measured From</label><select id="aiRecurrenceBasis" class="form-control"><option value="Last Done Date">Last Done Date</option><option value="Previous Due Date">Previous Due Date</option></select></div></div><div class="form-row"><div class="form-group" id="aiMileageIntGroup"><label for="aiMileageInt">Mileage Interval</label><input id="aiMileageInt" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group" id="aiLastMileageGroup"><label for="aiLastMileage">Last Mileage</label><input id="aiLastMileage" class="form-control" type="number" inputmode="numeric" /></div></div><div class="form-row"><div class="form-group"><label for="aiNextDue">Due Date (optional override)</label><input id="aiNextDue" class="form-control" type="date" /></div><div class="form-group"><label for="aiLastDone">Last Done Date (optional)</label><input id="aiLastDone" class="form-control" type="date" /></div></div><div class="form-row"><div class="form-group"><label for="aiProvider">Provider / Vendor</label><input id="aiProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="aiCost">Cost Estimate ($)</label><input id="aiCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="aiNotes">Notes</label><textarea id="aiNotes" class="form-control"></textarea></div><div class="form-group"><label for="aiLink">Link</label><input id="aiLink" class="form-control" type="url" /></div><div class="form-group"><label class="form-label" for="aiLocation">Location</label><select id="aiLocation" class="form-control"><option value="">Anywhere (both homes)</option><option value="San Ramon">San Ramon</option><option value="Houston">Houston</option></select></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="aiMarkDoneBtn" style="display:none;" onclick="markDoneFromTaskModal()">✓ Mark Done</button><button type="button" class="btn btn-secondary" onclick="closeModal('addItemModal')">Cancel</button><button type="submit" class="btn btn-primary" id="aiSaveBtn">Add Task</button></div></form></div></div>
   <div id="addLogModal" class="modal-backdrop" onclick="backdropClose(event, 'addLogModal')"><div class="modal-sheet"><div class="modal-header"><h2>Log One-Off Event</h2><button class="close-btn" onclick="closeModal('addLogModal')">×</button></div><form id="addLogForm" onsubmit="submitAddLog(event)"><div class="form-group"><label for="alTask">Event / Task</label><input id="alTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="alCategory">Category</label><input id="alCategory" class="form-control" list="categoryOptions" placeholder="Vehicle, Home, Medical..." /></div><div class="form-group"><label for="alOwner">Owner</label><input id="alOwner" class="form-control" list="ownerOptions" placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="alAsset">Asset (optional)</label><input id="alAsset" class="form-control" list="assetOptions" oninput="updateLogMileageField('al')" onchange="updateLogMileageField('al')" /></div><div class="form-group"><label for="alDateDone">Date Done</label><input id="alDateDone" class="form-control" type="date" required /></div><div class="form-row"><div class="form-group" id="alMileageGroup"><label for="alMileage">Mileage</label><input id="alMileage" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group"><label for="alCost">Cost ($)</label><input id="alCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="alProvider">Provider / Vendor</label><input id="alProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="alNotes">Notes</label><textarea id="alNotes" class="form-control"></textarea></div><div class="form-group"><label for="alReceipt">Receipt URL</label><input id="alReceipt" class="form-control" type="url" /></div><div class="form-group"><label for="alReceiptFile">Attach Receipt Photo / PDF</label><input id="alReceiptFile" class="form-control" type="file" accept="image/*,application/pdf" /><div id="alUploadStatus" style="display:none;font-size:12px;color:var(--muted);margin-top:5px;"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addLogModal')">Cancel</button><button type="submit" class="btn btn-primary" id="alSaveBtn">Save to Log</button></div></form></div></div>
   <div id="editLogModal" class="modal-backdrop" onclick="backdropClose(event, 'editLogModal')"><div class="modal-sheet"><div class="modal-header"><h2>Edit Log Entry</h2><button class="close-btn" onclick="closeModal('editLogModal')">×</button></div><form id="editLogForm" onsubmit="submitEditLog(event)"><input type="hidden" id="elRowNumber" /><div class="form-group"><label for="elTask">Task</label><input id="elTask" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="elCategory">Category</label><input id="elCategory" class="form-control" list="categoryOptions" placeholder="Vehicle, Home, Medical..." /></div><div class="form-group"><label for="elOwner">Owner</label><input id="elOwner" class="form-control" list="ownerOptions" placeholder="Household, Don, Jessica..." /></div></div><div class="form-group"><label for="elAsset">Asset (optional)</label><input id="elAsset" class="form-control" list="assetOptions" oninput="updateLogMileageField('el')" onchange="updateLogMileageField('el')" /></div><div class="form-group"><label for="elDateDone">Date Done</label><input id="elDateDone" class="form-control" type="date" required /></div><div class="form-row"><div class="form-group" id="elMileageGroup"><label for="elMileage">Mileage</label><input id="elMileage" class="form-control" type="number" inputmode="numeric" /></div><div class="form-group"><label for="elCost">Cost ($)</label><input id="elCost" class="form-control" type="number" step="0.01" inputmode="decimal" /></div></div><div class="form-group"><label for="elProvider">Provider / Vendor</label><input id="elProvider" class="form-control" list="vendorOptions" /></div><div class="form-group"><label for="elNotes">Notes</label><textarea id="elNotes" class="form-control"></textarea></div><div class="form-group"><label for="elReceipt">Receipt URL</label><input id="elReceipt" class="form-control" type="url" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="makeLogItemRecurring()">Make Recurring</button><button type="button" class="btn btn-secondary" onclick="closeModal('editLogModal')">Cancel</button><button type="submit" class="btn btn-primary" id="elSaveBtn">Save Changes</button></div></form></div></div>
-  <div id="addProjectModal" class="modal-backdrop" onclick="backdropClose(event, 'addProjectModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="apModalTitle">Add Project</h2><button class="close-btn" onclick="closeModal('addProjectModal')">×</button></div><form id="addProjectForm" onsubmit="submitAddProject(event)"><input type="hidden" id="apRowNumber" /><div class="form-group"><label for="apName">Project</label><input id="apName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="apCategory">Category</label><input id="apCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="apPriority">Priority</label><input id="apPriority" class="form-control" list="priorityOptions" /></div></div><div class="form-row"><div class="form-group"><label for="apStatus">Status</label><input id="apStatus" class="form-control" list="projectStatusOptions" /></div><div class="form-group"><label for="apTargetDate">Target Date</label><input id="apTargetDate" class="form-control" type="date" /></div></div><div class="form-group"><label for="apBudget">Budget ($)</label><input id="apBudget" class="form-control" type="number" step="0.01" inputmode="decimal" /></div><div class="form-group"><label for="apNotes">Notes</label><textarea id="apNotes" class="form-control"></textarea></div><div class="form-group"><label for="apLink">Link</label><input id="apLink" class="form-control" type="url" /></div><div class="form-row"><div class="form-group"><label for="apVendor">Linked Vendor</label><select id="apVendor" class="form-control"><option value="">None</option></select></div><div class="form-group"><label for="apAsset">Linked Asset</label><select id="apAsset" class="form-control"><option value="">None</option></select></div></div><div class="form-group"><label>Checklist / Next Steps</label><div id="apChecklistEditor" class="proj-cl-editor"></div><div class="proj-cl-add-row"><input id="apChecklistNew" class="form-control" type="text" placeholder="Add a step..." onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectChecklistDraft();}" /><button type="button" class="btn btn-secondary" onclick="addProjectChecklistDraft()">Add</button></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="apJournalBtn" style="display:none;" onclick="openProjectJournalFromModal()">Journal</button><button type="button" class="btn btn-secondary" onclick="closeModal('addProjectModal')">Cancel</button><button type="submit" class="btn btn-primary" id="apSaveBtn">Add Project</button></div></form></div></div>
-  <div id="addVendorModal" class="modal-backdrop" onclick="backdropClose(event, 'addVendorModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="avModalTitle">Add Preferred Vendor</h2><button class="close-btn" onclick="closeModal('addVendorModal')">×</button></div><form id="addVendorForm" onsubmit="submitAddVendor(event)"><input type="hidden" id="avRowNumber" /><div class="form-group"><label for="avName">Vendor Name</label><input id="avName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="avCategory">Category</label><input id="avCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="avService">Service / Specialty</label><input id="avService" class="form-control" list="serviceOptions" /></div></div><div class="form-row"><div class="form-group"><label for="avPhone">Phone</label><input id="avPhone" class="form-control" type="tel" /></div><div class="form-group"><label for="avEmail">Email</label><input id="avEmail" class="form-control" type="email" /></div></div><div class="form-group"><label for="avWebsite">Website</label><input id="avWebsite" class="form-control" type="url" /></div><div class="form-row"><div class="form-group"><label for="avContact">Contact Person</label><input id="avContact" class="form-control" /></div><div class="form-group"><label for="avAddress">Address</label><input id="avAddress" class="form-control" /></div></div><div class="form-group"><label for="avNotes">Notes</label><textarea id="avNotes" class="form-control"></textarea></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addVendorModal')">Cancel</button><button type="submit" class="btn btn-primary" id="avSaveBtn">Add Vendor</button></div></form></div></div>
+  <div id="addProjectModal" class="modal-backdrop" onclick="backdropClose(event, 'addProjectModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="apModalTitle">Add Project</h2><button class="close-btn" onclick="closeModal('addProjectModal')">×</button></div><form id="addProjectForm" onsubmit="submitAddProject(event)"><input type="hidden" id="apRowNumber" /><div class="form-group"><label for="apName">Project</label><input id="apName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="apCategory">Category</label><input id="apCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="apPriority">Priority</label><input id="apPriority" class="form-control" list="priorityOptions" /></div></div><div class="form-row"><div class="form-group"><label for="apStatus">Status</label><input id="apStatus" class="form-control" list="projectStatusOptions" /></div><div class="form-group"><label for="apTargetDate">Target Date</label><input id="apTargetDate" class="form-control" type="date" /></div></div><div class="form-group"><label for="apBudget">Budget ($)</label><input id="apBudget" class="form-control" type="number" step="0.01" inputmode="decimal" /></div><div class="form-group"><label for="apNotes">Notes</label><textarea id="apNotes" class="form-control"></textarea></div><div class="form-group"><label for="apLink">Link</label><input id="apLink" class="form-control" type="url" /></div><div class="form-group"><label class="form-label" for="apLocation">Location</label><select id="apLocation" class="form-control"><option value="">Anywhere (both homes)</option><option value="San Ramon">San Ramon</option><option value="Houston">Houston</option></select></div><div class="form-row"><div class="form-group"><label for="apVendor">Linked Vendor</label><select id="apVendor" class="form-control"><option value="">None</option></select></div><div class="form-group"><label for="apAsset">Linked Asset</label><select id="apAsset" class="form-control"><option value="">None</option></select></div></div><div class="form-group"><label>Checklist / Next Steps</label><div id="apChecklistEditor" class="proj-cl-editor"></div><div class="proj-cl-add-row"><input id="apChecklistNew" class="form-control" type="text" placeholder="Add a step..." onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectChecklistDraft();}" /><button type="button" class="btn btn-secondary" onclick="addProjectChecklistDraft()">Add</button></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" id="apJournalBtn" style="display:none;" onclick="openProjectJournalFromModal()">Journal</button><button type="button" class="btn btn-secondary" onclick="closeModal('addProjectModal')">Cancel</button><button type="submit" class="btn btn-primary" id="apSaveBtn">Add Project</button></div></form></div></div>
+  <div id="addVendorModal" class="modal-backdrop" onclick="backdropClose(event, 'addVendorModal')"><div class="modal-sheet"><div class="modal-header"><h2 id="avModalTitle">Add Preferred Vendor</h2><button class="close-btn" onclick="closeModal('addVendorModal')">×</button></div><form id="addVendorForm" onsubmit="submitAddVendor(event)"><input type="hidden" id="avRowNumber" /><div class="form-group"><label for="avName">Vendor Name</label><input id="avName" class="form-control" required /></div><div class="form-row"><div class="form-group"><label for="avCategory">Category</label><input id="avCategory" class="form-control" list="categoryOptions" /></div><div class="form-group"><label for="avService">Service / Specialty</label><input id="avService" class="form-control" list="serviceOptions" /></div></div><div class="form-row"><div class="form-group"><label for="avPhone">Phone</label><input id="avPhone" class="form-control" type="tel" /></div><div class="form-group"><label for="avEmail">Email</label><input id="avEmail" class="form-control" type="email" /></div></div><div class="form-group"><label for="avWebsite">Website</label><input id="avWebsite" class="form-control" type="url" /></div><div class="form-row"><div class="form-group"><label for="avContact">Contact Person</label><input id="avContact" class="form-control" /></div><div class="form-group"><label for="avAddress">Address</label><input id="avAddress" class="form-control" /></div></div><div class="form-group"><label for="avNotes">Notes</label><textarea id="avNotes" class="form-control"></textarea></div><div class="form-group"><label class="form-label" for="avLocation">Location</label><select id="avLocation" class="form-control"><option value="">Anywhere (both homes)</option><option value="San Ramon">San Ramon</option><option value="Houston">Houston</option></select></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addVendorModal')">Cancel</button><button type="submit" class="btn btn-primary" id="avSaveBtn">Add Vendor</button></div></form></div></div>
 
   
     <div id="addAssetModal" class="modal-backdrop" onclick="backdropClose(event, 'addAssetModal')">
@@ -1997,7 +2019,7 @@
         <div class="form-group">
           <label for="acNotes">Notes</label>
           <textarea id="acNotes" class="form-control" placeholder="Optional tips, products, settings..."></textarea>
-        </div>
+        </div><div class="form-group"><label class="form-label" for="acLocation">Location</label><select id="acLocation" class="form-control"><option value="">Anywhere (both homes)</option><option value="San Ramon">San Ramon</option><option value="Houston">Houston</option></select></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-danger-icon" id="acDeleteBtn" style="display:none;margin-right:auto;" onclick="deleteFromChoreModal()" aria-label="Delete chore" title="Delete chore">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
@@ -3225,8 +3247,74 @@
    openModal('assetProfileModal');
  }
 
+ 
+ // === Stage 3: Two-Home Location Filter & Project Linking ===
+ let activeLocationFilter = 'All';
+
+ function setLocationFilter(loc) {
+   activeLocationFilter = loc || 'All';
+   renderItems();
+   if (typeof renderChores === 'function') renderChores();
+   if (typeof renderProjects === 'function') renderProjects();
+   if (typeof renderVendors === 'function') renderVendors();
+ }
+
+ function matchesLocationFilter_(itemLoc) {
+   if (activeLocationFilter === 'All') return true;
+   const l = String(itemLoc || '').trim().toLowerCase();
+   if (!l || l === 'anywhere') return true;
+   return l === activeLocationFilter.toLowerCase();
+ }
+
+ function locationBadgeHtml_(loc) {
+   const l = String(loc || '').trim();
+   if (!l || l.toLowerCase() === 'anywhere') return '';
+   return `<span class="pill pill-loc">${escapeHtml(l)}</span>`;
+ }
+
+ function renderLocationBars_() {
+   const opts = ['All', 'San Ramon', 'Houston'];
+   const html = opts.map(o => {
+     const on = activeLocationFilter === o;
+     const lbl = o === 'All' ? 'All Locations' : o;
+     return `<button type="button" class="loc-pill${on ? ' active' : ''}" aria-pressed="${on}" onclick="setLocationFilter('${o}')">${lbl}</button>`;
+   }).join('');
+   ['itemLocationBar', 'projectLocationBar', 'vendorLocationBar'].forEach(id => {
+     const el = document.getElementById(id);
+     if (el) el.innerHTML = html;
+   });
+ }
+
+ function getProjectActualSpend_(projectName) {
+   const key = String(projectName || '').trim().toLowerCase();
+   if (!key) return 0;
+   return (state.data.logs || []).reduce((sum, l) => {
+     const c = Number(l.cost);
+     if (l.cost == null || Number.isNaN(c)) return sum;
+     const t = String(l.task || '').trim().toLowerCase();
+     if (t === key || t.startsWith(key + ' ') || t.startsWith(key + ':') || t.startsWith(key + ' —')) {
+       return sum + c;
+     }
+     return sum;
+   }, 0);
+ }
+
+ function promoteProjectToTask(rowNumber) {
+   const p = (state.data.projects || []).find(x => x.rowNumber === rowNumber);
+   if (!p) return;
+   openAddItem();
+   const setVal = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+   setVal('aiTask', p.project || '');
+   setVal('aiCategory', p.category || '');
+   setVal('aiProvider', p.vendor || '');
+   setVal('aiWhoAsset', p.asset || '');
+   setVal('aiLocation', p.location || '');
+   setVal('aiNotes', `From project: ${p.project}${p.notes ? '\n' + p.notes : ''}`);
+ }
+
  function renderItems() {
  renderQuickFilterBar_();
+ renderLocationBars_();
  renderOwnerPills_();
  renderCategoryPills('itemCategoryPills', 'filterCategory', 'renderItems');
  renderUpNextStrip();
@@ -3261,6 +3349,7 @@
       updateFilterBadge_('item', ['filterCategory', 'filterStatus', 'filterAsset', 'filterProvider']);
 
  const filtered = items.filter(it => {
+ if (!matchesLocationFilter_(it.location)) return false;
  if (catFilterActive && !isCategorySelected_('filterCategory', it.category)) return false;
  if (selectedStatus !== 'All' && (it.status || '').trim() !== selectedStatus) return false;
  if (activeQuickFilter === 'needs_booking') {
@@ -3361,10 +3450,14 @@
  ${cardIconActionsHtml('item', it.rowNumber, 'Edit task', 'Delete task')}
  </div>
  <div id="sched-editor-${it.rowNumber}" class="schedule-editor" style="display:none;">
+ <div class="schedule-editor-row">
  <input id="sched-input-${it.rowNumber}" class="form-control" type="date" value="${escapeAttr((it.scheduled || '').slice(0, 10))}" />
- <input id="sched-time-${it.rowNumber}" class="form-control" type="time" value="${escapeAttr(((it.scheduled || '').match(/(\d{2}:\d{2})/) || ['',''])[1])}" style="max-width:130px;" aria-label="Optional time" />
+ <input id="sched-time-${it.rowNumber}" class="form-control" type="time" value="${escapeAttr(((it.scheduled || '').match(/(\d{2}:\d{2})/) || ['',''])[1])}" aria-label="Optional time" />
+ </div>
+ <div class="schedule-editor-actions">
  <button type="button" class="btn btn-primary" id="sched-save-${it.rowNumber}" onclick="saveScheduledDate(${it.rowNumber})">Save</button>
  <button type="button" class="btn btn-secondary" id="sched-clear-${it.rowNumber}" onclick="clearScheduledDate(${it.rowNumber})">Clear</button>
+ </div>
  </div>
  </article>
  `;
@@ -3627,6 +3720,7 @@
  document.getElementById('aiCost').value = item.costEstimate != null ? item.costEstimate : '';
  document.getElementById('aiNotes').value = item.notes || '';
  document.getElementById('aiLink').value = item.link || '';
+ if (document.getElementById('aiLocation')) document.getElementById('aiLocation').value = item.location || '';
  updateItemCategoryFields(item.category || '');
  openModal('addItemModal');
  }
@@ -3890,6 +3984,7 @@
  document.getElementById('apBudget').value = proj.budget != null ? proj.budget : '';
  document.getElementById('apNotes').value = proj.notes || '';
  document.getElementById('apLink').value = proj.link || '';
+ if (document.getElementById('apLocation')) document.getElementById('apLocation').value = proj.location || '';
  populateProjectLinkSelects_(proj.vendor || '', proj.asset || '');
  apChecklistDraft = Array.isArray(proj.checklist) ? proj.checklist.map(it => ({ t: it.t || '', d: Boolean(it.d) })) : [];
  renderProjectChecklistEditor_();
@@ -3914,6 +4009,7 @@
  document.getElementById('avContact').value = vendor.contactPerson || '';
  document.getElementById('avAddress').value = vendor.address || '';
  document.getElementById('avNotes').value = vendor.notes || '';
+ if (document.getElementById('avLocation')) document.getElementById('avLocation').value = vendor.location || '';
  openModal('addVendorModal');
  }
 
@@ -4282,7 +4378,17 @@
  <div class="meta-pills">
  ${p.category ? `<span class="pill">${escapeHtml(p.category)}</span>` : ''}
  ${p.targetDate ? `<span class="pill">Target: ${escapeHtml(p.targetDate)}</span>` : ''}
- ${p.budget != null ? `<span class="pill">Budget: $${Number(p.budget).toLocaleString()}</span>` : ''}
+ ${(() => {
+   const actual = getProjectActualSpend_(p.project);
+   const parts = [];
+   if (p.budget != null) parts.push(`<span class="pill">Budget: $${Number(p.budget).toLocaleString()}</span>`);
+   if (actual > 0) {
+     const over = p.budget != null && actual > Number(p.budget);
+     parts.push(`<span class="pill${over ? ' pill-spent-over' : ''}">Spent: $${actual.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`);
+   }
+   if (p.location) parts.push(locationBadgeHtml_(p.location));
+   return parts.join('');
+ })()}
  ${cl.length ? `<span class="pill">${clDone}/${cl.length} steps</span>` : ''}
  ${p.vendor ? `<button type="button" class="proj-link-chip" onclick="jumpToLinkedVendor(event, '${escapeAttr(p.vendor)}')">Vendor: ${escapeHtml(p.vendor)}</button>` : ''}
  ${vendorTel ? `<a class="proj-link-chip" href="tel:${escapeAttr(vendorTel)}" onclick="event.stopPropagation()">Call</a>` : ''}
@@ -4292,6 +4398,7 @@
  ${checklistHtml}
  <div class="card-actions">
  <button type="button" class="btn btn-primary" onclick="openProjectUpdate(${p.rowNumber})">Update</button>
+ <button type="button" class="btn btn-secondary" onclick="event.stopPropagation();promoteProjectToTask(${p.rowNumber})">+ Task</button>
  <select class="project-status-select" onchange="changeProjectStatus(${p.rowNumber}, this.value)">
  ${cardStatuses.map(st => `<option value="${escapeAttr(st)}" ${st === p.status ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
  </select>
@@ -4303,6 +4410,7 @@
  }
 
  function renderProjects() {
+ renderLocationBars_();
  renderCategoryPills('projectCategoryPills', 'filterProjectCategory', 'renderProjects');
 
  updateFilterBadge_('project', ['filterProjectCategory', 'filterProjectStatus', 'filterProjectPriority']);
@@ -4315,6 +4423,7 @@
 
  const filtered = projects.filter(p => {
  if (catFilterActive && !isCategorySelected_('filterProjectCategory', p.category)) return false;
+ if (!matchesLocationFilter_(p.location)) return false;
  if (statusFilter !== 'All' && (p.status || '').trim() !== statusFilter) return false;
  if (priorityFilter !== 'All' && (p.priority || '').trim() !== priorityFilter) return false;
  if (!q) return true;
@@ -4640,6 +4749,7 @@
  }
 
  function renderVendors() {
+ renderLocationBars_();
  renderCategoryPills('vendorCategoryPills', 'filterVendorCategory', 'renderVendors');
 
  const q = (document.getElementById('vendorSearch').value || '').trim().toLowerCase();
@@ -4647,6 +4757,7 @@
  const service = document.getElementById('filterVendorService').value;
  const filtered = (state.data.vendors || []).filter(v => {
  if (catFilterActive && !isCategorySelected_('filterVendorCategory', v.category)) return false;
+ if (!matchesLocationFilter_(v.location)) return false;
  if (service !== 'All' && (v.service || '').trim() !== service) return false;
  if (!q) return true;
  return `${v.name} ${v.category} ${v.service} ${v.contactPerson} ${v.notes}`.toLowerCase().includes(q);
@@ -5284,7 +5395,8 @@
  provider: document.getElementById('aiProvider').value,
  costEstimate: document.getElementById('aiCost').value,
  notes: document.getElementById('aiNotes').value,
- link: document.getElementById('aiLink').value
+ link: document.getElementById('aiLink').value,
+ location: (document.getElementById('aiLocation') || {}).value || ''
  };
 
  const fnName = isEdit ? 'updateItem' : 'addItem';
@@ -5446,7 +5558,8 @@
  link: document.getElementById('apLink').value,
  vendor: (document.getElementById('apVendor') || {}).value || '',
  asset: (document.getElementById('apAsset') || {}).value || '',
- checklist: apChecklistDraft.filter(it => (it.t || '').trim())
+ checklist: apChecklistDraft.filter(it => (it.t || '').trim()),
+ location: (document.getElementById('apLocation') || {}).value || ''
  };
 
  const fnName = isEdit ? 'updateProject' : 'addProject';
@@ -5501,7 +5614,8 @@
  website: document.getElementById('avWebsite').value,
  address: document.getElementById('avAddress').value,
  contactPerson: document.getElementById('avContact').value,
- notes: document.getElementById('avNotes').value
+ notes: document.getElementById('avNotes').value,
+ location: (document.getElementById('avLocation') || {}).value || ''
  };
 
  const fnName = isEdit ? 'updateVendor' : 'addVendor';
@@ -5673,6 +5787,7 @@
 
  const query = ((document.getElementById('choreSearch') || {}).value || '').trim().toLowerCase();
  const filtered = allChores.filter(c => {
+ if (!matchesLocationFilter_(c.location)) return false;
  if (state.choreRoomFilter !== 'All' && c.room !== state.choreRoomFilter) return false;
  if (query) {
  const hay = `${c.chore} ${c.room} ${c.notes} ${c.lastDoneBy}`.toLowerCase();
@@ -5794,6 +5909,7 @@
  document.getElementById('acLastDone').value = c.lastDoneDate || '';
  document.getElementById('acOverride').value = c.nextDueOverride || '';
  document.getElementById('acNotes').value = c.notes || '';
+ if (document.getElementById('acLocation')) document.getElementById('acLocation').value = c.location || '';
  document.getElementById('acModalTitle').textContent = 'Edit Chore';
  document.getElementById('acSaveBtn').textContent = 'Save Changes';
  document.getElementById('acDeleteBtn').style.display = 'inline-flex';
