@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <meta name="lt-build" content="2027-01-01T08:42:00Z-stage2">
+  <meta name="lt-build" content="2027-01-01T08:52:00Z-sched-time">
   <title>Life Tracker</title>
   <style>
 
@@ -1693,7 +1693,6 @@
             <input id="choreSearch" class="search-input" type="search" placeholder="Search chores, rooms, notes..." oninput="renderChores()" />
           </div>
           <div id="choreRoomPills" class="cat-pills-bar"></div>
-<div id="choreByPills" class="cat-pills-bar" style="margin-top:4px;"></div>
 <div id="choreBalanceStrip" class="chore-balance-strip"></div>
         </div>
         <div id="choresList" class="card-list"><div class="empty-state">Loading chores...</div></div>
@@ -2276,12 +2275,21 @@
  const title = item.whoAsset ? (item.task + ' — ' + item.whoAsset) : item.task;
 
  const rawDate = item.scheduled || item.nextDueDate || state.data.meta.today || getTodayLocal();
- const startDt = parseYmdLocal_(rawDate) || new Date();
+ const tmMatch = String(rawDate || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
  const pad = n => String(n).padStart(2, '0');
+ let datesParam = '';
+ if (tmMatch) {
+ const startDt = new Date(Number(tmMatch[1]), Number(tmMatch[2]) - 1, Number(tmMatch[3]), Number(tmMatch[4]), Number(tmMatch[5]), 0);
+ const endDt = new Date(startDt.getTime() + 3600000);
+ const fmtDt = d => String(d.getFullYear()) + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+ datesParam = fmtDt(startDt) + '/' + fmtDt(endDt);
+ } else {
+ const startDt = parseYmdLocal_(rawDate) || new Date();
  const startYmd = String(startDt.getFullYear()) + pad(startDt.getMonth() + 1) + pad(startDt.getDate());
  const endDt = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + 1);
  const endYmd = String(endDt.getFullYear()) + pad(endDt.getMonth() + 1) + pad(endDt.getDate());
- const datesParam = startYmd + '/' + endYmd;
+ datesParam = startYmd + '/' + endYmd;
+ }
 
  const location = (vendor && vendor.address) ? vendor.address : '';
 
@@ -3353,7 +3361,8 @@
  ${cardIconActionsHtml('item', it.rowNumber, 'Edit task', 'Delete task')}
  </div>
  <div id="sched-editor-${it.rowNumber}" class="schedule-editor" style="display:none;">
- <input id="sched-input-${it.rowNumber}" class="form-control" type="date" value="${escapeAttr(it.scheduled || '')}" />
+ <input id="sched-input-${it.rowNumber}" class="form-control" type="date" value="${escapeAttr((it.scheduled || '').slice(0, 10))}" />
+ <input id="sched-time-${it.rowNumber}" class="form-control" type="time" value="${escapeAttr(((it.scheduled || '').match(/(\d{2}:\d{2})/) || ['',''])[1])}" style="max-width:130px;" aria-label="Optional time" />
  <button type="button" class="btn btn-primary" id="sched-save-${it.rowNumber}" onclick="saveScheduledDate(${it.rowNumber})">Save</button>
  <button type="button" class="btn btn-secondary" id="sched-clear-${it.rowNumber}" onclick="clearScheduledDate(${it.rowNumber})">Clear</button>
  </div>
@@ -3394,13 +3403,18 @@
 
  function saveScheduledDate(rowNumber) {
  const input = document.getElementById(`sched-input-${rowNumber}`);
- const dateStr = input ? input.value : '';
- submitScheduledDate(rowNumber, dateStr);
+ const timeInput = document.getElementById(`sched-time-${rowNumber}`);
+ const d = input ? input.value : '';
+ const t = timeInput ? timeInput.value : '';
+ const combined = d ? (t ? `${d} ${t}` : d) : '';
+ submitScheduledDate(rowNumber, combined);
  }
 
  function clearScheduledDate(rowNumber) {
  const input = document.getElementById(`sched-input-${rowNumber}`);
+ const timeInput = document.getElementById(`sched-time-${rowNumber}`);
  if (input) input.value = '';
+ if (timeInput) timeInput.value = '';
  submitScheduledDate(rowNumber, '');
  }
 
@@ -5634,13 +5648,6 @@
  return `in ${diff}d`;
  }
 
- let choreByFilter = 'All';
-
- function selectChoreBy(name) {
-   choreByFilter = name;
-   renderChores();
- }
-
  function renderChores() {
  const listEl = document.getElementById('choresList');
  const pillsEl = document.getElementById('choreRoomPills');
@@ -5658,36 +5665,15 @@
  }).join('');
  pillsEl.innerHTML = rooms.length ? pillHtml : '';
 
- const byEl = document.getElementById('choreByPills');
- const byCounts = {};
- let choreOverdueCount = 0;
- allChores.forEach(c => {
-   if (String(c.status || '').toLowerCase() === 'overdue') choreOverdueCount++;
-   const who = (c.lastDoneBy || '').trim();
-   if (who) byCounts[who] = (byCounts[who] || 0) + 1;
- });
- const byNames = Object.keys(byCounts).sort((a, b) => a.localeCompare(b));
- if (choreByFilter !== 'All' && byNames.indexOf(choreByFilter) === -1) choreByFilter = 'All';
- if (byEl) {
-   byEl.innerHTML = byNames.length
-     ? ['All'].concat(byNames).map(n => {
-         const active = choreByFilter === n;
-         const lbl = n === 'All' ? 'All People' : `By ${n}`;
-         return `<button type="button" class="cat-filter-pill${active ? ' active' : ''}" onclick="selectChoreBy('${escapeAttr(n)}')">${escapeHtml(lbl)}</button>`;
-       }).join('')
-     : '';
- }
+ const choreOverdueCount = allChores.filter(c => String(c.status || '').toLowerCase() === 'overdue').length;
  const balEl = document.getElementById('choreBalanceStrip');
  if (balEl) {
-   const chips = byNames.map(n => `<span class="chore-bal-chip">${escapeHtml(n)}: ${byCounts[n]}</span>`);
-   if (choreOverdueCount) chips.push(`<span class="chore-bal-chip warn">${choreOverdueCount} overdue</span>`);
-   balEl.innerHTML = chips.join('');
+   balEl.innerHTML = choreOverdueCount ? `<span class="chore-bal-chip warn">${choreOverdueCount} overdue</span>` : '';
  }
 
  const query = ((document.getElementById('choreSearch') || {}).value || '').trim().toLowerCase();
  const filtered = allChores.filter(c => {
  if (state.choreRoomFilter !== 'All' && c.room !== state.choreRoomFilter) return false;
- if (choreByFilter !== 'All' && (c.lastDoneBy || '').trim() !== choreByFilter) return false;
  if (query) {
  const hay = `${c.chore} ${c.room} ${c.notes} ${c.lastDoneBy}`.toLowerCase();
  if (!hay.includes(query)) return false;
