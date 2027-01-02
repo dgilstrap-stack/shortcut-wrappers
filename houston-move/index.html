@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.16-2027-01-01">
+<meta name="hm-build" content="v1.20-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -1007,6 +1007,8 @@ nav.bottom-nav {
           <button type="button" class="chip" data-name="King" data-w="76" data-d="80">+ King Bed</button>
           <button type="button" class="chip" data-name="Queen" data-w="60" data-d="80">+ Queen Bed</button>
           <button type="button" class="chip" data-name="Desk" data-w="55" data-d="28">+ Desk 55×28"</button>
+          <button type="button" class="chip" data-name="Ntstnd" data-w="24" data-d="18">+ Nightstand 24×18"</button>
+          <button type="button" class="chip" data-name="Dresser" data-w="60" data-d="19">+ Dresser 60×19"</button>
         </div>
         <div class="fp-piece-bar" id="fpSelectedBar" style="display:none;">
           <span class="fp-piece-info" id="fpSelectedInfo"></span>
@@ -1030,6 +1032,8 @@ nav.bottom-nav {
         <button class="chip" data-w="60" data-d="36" data-h="30">Rect Table 60"×36"</button>
         <button class="chip" data-w="76" data-d="80" data-h="48">King Bed 76"×80"</button>
         <button class="chip" data-w="60" data-d="80" data-h="48">Queen Bed 60"×80"</button>
+        <button class="chip" data-w="24" data-d="18" data-h="25">Nightstand 24"×18"</button>
+        <button class="chip" data-w="60" data-d="19" data-h="34">Dresser 60"×19"</button>
       </div>
       <div class="grid-3">
         <div>
@@ -1047,9 +1051,6 @@ nav.bottom-nav {
       </div>
       <div id="fitResult"></div>
     </div>
-
-    <div class="section-title">Agreed Living / Dining Layout</div>
-    <div class="card" id="agreedLayoutCard"></div>
 
     <div class="section-title">Floor Plan Dimensions</div>
     <div id="roomRefList"></div>
@@ -1855,10 +1856,6 @@ nav.bottom-nav {
         return '<option value="' + esc(r.key) + '">' + esc(r.label) + ' (' + r.wFt + "' × " + r.lFt + "')</option>";
       }).join('');
     }
-    document.getElementById('agreedLayoutCard').innerHTML =
-      '<ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;">' +
-      state.floorPlan.agreedLayout.map(function(line) { return '<li style="margin-bottom:4px;">' + esc(line) + '</li>'; }).join('') +
-      '</ul>';
     document.getElementById('roomRefList').innerHTML = state.floorPlan.rooms.filter(function(r) { return !isBalcony(r.key); }).map(function(r) {
       var dim = (r.wFt > 0 && r.lFt > 0) ? r.wFt + "' × " + r.lFt + "'" : 'Closet';
       return '<div class="card"><div class="item-top"><div class="item-name">' + esc(r.label) + '</div><div class="badge">' + esc(dim) + '</div></div>' +
