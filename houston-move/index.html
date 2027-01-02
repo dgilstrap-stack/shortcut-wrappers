@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.13-2027-01-01">
+<meta name="hm-build" content="v1.14-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -244,6 +244,66 @@ nav.bottom-nav {
   display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
   border-radius: 999px; background: var(--buy-soft); color: var(--buy);
 }
+.idea-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.idea-dismiss-btn {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--muted);
+  border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 600;
+  cursor: pointer; line-height: 1;
+}
+.idea-dismiss-btn:hover { color: var(--text); border-color: var(--muted); }
+.idea-card.is-dismissed { opacity: .68; }
+.ideas-link-btn {
+  border: 0; background: transparent; color: var(--accent); font-size: 11.5px;
+  font-weight: 600; cursor: pointer; padding: 0; text-decoration: underline;
+}
+.row-bought-btn {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-alt); color: var(--muted); font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; padding: 0; line-height: 1;
+}
+.row-bought-btn.is-bought {
+  background: var(--bring); border-color: var(--bring); color: #fff;
+}
+.item-row-cost-btn {
+  border: 0; background: transparent; color: var(--text); font-size: 12.5px;
+  font-weight: 700; white-space: nowrap; cursor: pointer; padding: 2px 5px;
+  border-radius: 6px;
+}
+.item-row-cost-btn:hover { background: var(--surface-alt); }
+.item-row-cost-btn.is-empty { color: var(--muted); font-weight: 600; font-size: 11px; border: 1px dashed var(--border); }
+.item-price-editor {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px; background: var(--surface-alt); border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.item-price-editor label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; }
+.item-price-editor input[type="number"] {
+  width: 78px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text); font-size: 12.5px;
+}
+.ipe-btn {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 6px; padding: 4px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.ipe-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.ipe-btn.move { background: var(--bring-soft); border-color: var(--bring-soft); color: var(--bring); }
+.cost-pace-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.cost-pace-table th {
+  text-align: right; color: var(--muted); font-weight: 600; padding: 4px 6px;
+  border-bottom: 1px solid var(--border); font-size: 11px;
+}
+.cost-pace-table th:first-child, .cost-pace-table td:first-child { text-align: left; }
+.cost-pace-table td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.cost-pace-table tr:last-child td { border-bottom: 0; }
+.cost-pace-kpi {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+}
+.cost-pace-box {
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px; padding: 8px;
+}
+.cost-pace-box .lbl { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.cost-pace-box .val { font-size: 14.5px; font-weight: 700; margin-top: 2px; }
 .nav-btn.active { color: var(--accent); }
 
 .modal-backdrop {
@@ -885,6 +945,8 @@ nav.bottom-nav {
   <!-- SUMMARY TAB -->
   <section id="view-summary" class="tab-view">
     <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="section-title">Cost Pacing (Buy &amp; TBD)</div>
+    <div class="card" id="summaryCostPacing"></div>
     <div class="section-title">By Source</div>
     <div class="card" id="summaryBySource"></div>
     <div class="section-title">By Timing</div>
@@ -1500,28 +1562,44 @@ nav.bottom-nav {
         else if (it.estCost != null && !isNaN(Number(it.estCost))) { gCost += Number(it.estCost); gHasCost = true; gAnyEst = true; }
       });
       var rowsHtml = rows.map(function(it) {
-        var costStr = it.source === 'Bring from Current House' ? '' : (it.actualCost != null ? fmtMoney(it.actualCost) : (it.estCost != null ? '~' + fmtMoney(it.estCost) : ''));
-        var doneCls = (it.status === 'Purchased' || it.status === 'Cancelled') ? ' is-done' : '';
+        var isBring = it.source === 'Bring from Current House';
+        var costStr = isBring ? '' : (it.actualCost != null ? fmtMoney(it.actualCost) : (it.estCost != null ? '~' + fmtMoney(it.estCost) : ''));
+        var isBought = it.status === 'Purchased';
+        var doneCls = (isBought || it.status === 'Cancelled') ? ' is-done' : '';
         var showAbbr = groupBy !== 'room';
         var abbrHtml = showAbbr ? '<span class="room-abbr" title="' + esc(shortRoom(it.room)) + '">' + esc(roomAbbr(it.room)) + '</span>' : '';
         var prioHtml = it.priority === 'High' ? '<span class="prio-dot" title="High priority"></span>' : '';
         var linkIco = it.linkUrl
           ? '<a class="row-link-ico" href="' + esc(it.linkUrl) + '" target="_blank" rel="noopener noreferrer" title="' + esc(it.linkLabel || 'Open link') + '">' + ICO_EXT + '</a>'
           : '';
-        return '<div class="item-row">' +
+        var boughtBtn = '<button type="button" class="row-bought-btn' + (isBought ? ' is-bought' : '') + '" data-toggle-bought="' + it.rowNumber + '" title="' + (isBought ? 'Mark not purchased' : 'Mark as Purchased') + '" aria-label="' + (isBought ? 'Purchased' : 'Mark purchased') + '">' + (isBought ? '✓' : '') + '</button>';
+        var costBtn = isBring ? '' : (costStr
+          ? '<button type="button" class="item-row-cost-btn" data-price-row="' + it.rowNumber + '" title="Edit price inline">' + esc(costStr) + '</button>'
+          : '<button type="button" class="item-row-cost-btn is-empty" data-price-row="' + it.rowNumber + '" title="Add price">+$</button>');
+        var editorHtml = (!isBring && openPriceRow === it.rowNumber)
+          ? '<div class="item-price-editor" data-editor-for="' + it.rowNumber + '">' +
+              '<label>Est. $<input type="number" step="1" min="0" class="ipe-est" value="' + esc(it.estCost == null ? '' : it.estCost) + '"></label>' +
+              '<label>Actual $<input type="number" step="1" min="0" class="ipe-act" value="' + esc(it.actualCost == null ? '' : it.actualCost) + '"></label>' +
+              '<button type="button" class="ipe-btn move" data-ipe-move="' + it.rowNumber + '" title="Copy Est. to Actual and mark Purchased">Est → Actual</button>' +
+              '<button type="button" class="ipe-btn primary" data-ipe-save="' + it.rowNumber + '">Save</button>' +
+              '<button type="button" class="ipe-btn" data-ipe-cancel="1">Cancel</button>' +
+            '</div>'
+          : '';
+        return '<div class="item-row-wrap"><div class="item-row">' +
+          boughtBtn +
           '<div class="item-row-main" data-edit="' + it.rowNumber + '">' +
             abbrHtml +
             prioHtml +
             '<span class="item-row-name' + doneCls + '">' + esc(it.item) + '</span>' +
           '</div>' +
           linkIco +
-          (costStr ? '<span class="item-row-cost">' + esc(costStr) + '</span>' : '') +
+          costBtn +
           '<div class="seg seg-icon">' +
             '<button class="buy' + (it.source === 'Buy for Apartment' ? ' active' : '') + '" data-row="' + it.rowNumber + '" data-src="Buy for Apartment" title="Buy for Apartment" aria-label="Buy">' + ICO_BUY + '</button>' +
             '<button class="bring' + (it.source === 'Bring from Current House' ? ' active' : '') + '" data-row="' + it.rowNumber + '" data-src="Bring from Current House" title="Bring from Current House" aria-label="Bring">' + ICO_BRING + '</button>' +
             '<button class="tbd' + (it.source === 'TBD' ? ' active' : '') + '" data-row="' + it.rowNumber + '" data-src="TBD" title="TBD" aria-label="TBD">' + ICO_TBD + '</button>' +
           '</div>' +
-        '</div>';
+        '</div>' + editorHtml + '</div>';
       }).join('');
 
       var gCostHtml = gHasCost ? '<span class="grp-cost">' + (gAnyEst ? '~' : '') + esc(fmtMoney(gCost)) + '</span>' : '';
@@ -1572,7 +1650,66 @@ nav.bottom-nav {
       };
     });
 
-    listEl.querySelectorAll('[data-edit]').forEach(function(btn) {
+    listEl.querySelectorAll('[data-toggle-bought]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var r = Number(btn.getAttribute('data-toggle-bought'));
+        var it = state.items.find(function(x) { return x.rowNumber === r; });
+        if (!it) return;
+        var nextStatus = it.status === 'Purchased' ? 'Not Started' : 'Purchased';
+        btn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function(data) {
+            state = data;
+            renderAll();
+            toast(nextStatus === 'Purchased' ? ('Marked "' + it.item + '" Purchased') : ('Reopened "' + it.item + '"'));
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            toast('Status update failed: ' + (err && err.message ? err.message : err), 4000);
+          })
+          .quickSetStatus(r, nextStatus);
+      });
+    });
+    listEl.querySelectorAll('[data-price-row]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var r = Number(btn.getAttribute('data-price-row'));
+        openPriceRow = (openPriceRow === r) ? null : r;
+        renderItems();
+      });
+    });
+    listEl.querySelectorAll('[data-ipe-cancel]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        openPriceRow = null;
+        renderItems();
+      });
+    });
+    listEl.querySelectorAll('[data-ipe-move]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var r = Number(btn.getAttribute('data-ipe-move'));
+        var wrap = listEl.querySelector('[data-editor-for="' + r + '"]');
+        if (!wrap) return;
+        var estIn = wrap.querySelector('.ipe-est');
+        var actIn = wrap.querySelector('.ipe-act');
+        if (estIn.value !== '' && actIn.value === '') actIn.value = estIn.value;
+        saveInlinePrice(r, estIn.value, actIn.value, 'Purchased', btn);
+      });
+    });
+    listEl.querySelectorAll('[data-ipe-save]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var r = Number(btn.getAttribute('data-ipe-save'));
+        var wrap = listEl.querySelector('[data-editor-for="' + r + '"]');
+        if (!wrap) return;
+        var estVal = wrap.querySelector('.ipe-est').value;
+        var actVal = wrap.querySelector('.ipe-act').value;
+        saveInlinePrice(r, estVal, actVal, null, btn);
+      });
+    });
+        listEl.querySelectorAll('[data-edit]').forEach(function(btn) {
       btn.onclick = function() {
         var row = Number(btn.getAttribute('data-edit'));
         var item = state.items.find(function(x) { return x.rowNumber === row; });
@@ -1595,6 +1732,60 @@ nav.bottom-nav {
     }).join('');
   }
 
+  function renderCostPacing() {
+    var box = document.getElementById('summaryCostPacing');
+    if (!box || !state || !Array.isArray(state.items)) return;
+    var plannedEst = 0, purchasedAct = 0, remainingEst = 0;
+    var byTiming = {}, byRoom = {};
+    state.items.forEach(function(it) {
+      if (it.source === 'Bring from Current House' || it.status === 'Cancelled') return;
+      var est = (it.estCost != null && !isNaN(Number(it.estCost))) ? Number(it.estCost) : 0;
+      var act = (it.actualCost != null && !isNaN(Number(it.actualCost))) ? Number(it.actualCost) : 0;
+      var isBought = (it.status === 'Purchased');
+      plannedEst += est;
+      if (isBought) purchasedAct += (act > 0 ? act : est);
+      else remainingEst += est;
+
+      var tKey = it.timing || 'Unassigned';
+      if (!byTiming[tKey]) byTiming[tKey] = { est: 0, act: 0, rem: 0 };
+      byTiming[tKey].est += est;
+      if (isBought) byTiming[tKey].act += (act > 0 ? act : est);
+      else byTiming[tKey].rem += est;
+
+      var rKey = shortRoom(it.room) || 'Other';
+      if (!byRoom[rKey]) byRoom[rKey] = { est: 0, act: 0, rem: 0 };
+      byRoom[rKey].est += est;
+      if (isBought) byRoom[rKey].act += (act > 0 ? act : est);
+      else byRoom[rKey].rem += est;
+    });
+
+    function buildRows(mapObj, sortKeys) {
+      return sortKeys.filter(function(k) { return mapObj[k]; }).map(function(k) {
+        var v = mapObj[k];
+        return '<tr><td>' + esc(k) + '</td><td>' + fmtMoney(v.est) + '</td><td>' + fmtMoney(v.act) + '</td><td>' + fmtMoney(v.rem) + '</td></tr>';
+      }).join('');
+    }
+    var timingOrder = ['Buy Before Moving', 'Buy After Moving'].concat(
+      Object.keys(byTiming).filter(function(k) { return k !== 'Buy Before Moving' && k !== 'Buy After Moving'; }).sort()
+    );
+    var roomOrder = Object.keys(byRoom).sort(function(a, b) { return byRoom[b].est - byRoom[a].est; });
+
+    box.innerHTML =
+      '<div class="cost-pace-kpi">' +
+        '<div class="cost-pace-box"><div class="lbl">Planned (Est.)</div><div class="val">' + fmtMoney(plannedEst) + '</div></div>' +
+        '<div class="cost-pace-box"><div class="lbl">Purchased (Act.)</div><div class="val">' + fmtMoney(purchasedAct) + '</div></div>' +
+        '<div class="cost-pace-box"><div class="lbl">Remaining</div><div class="val">' + fmtMoney(remainingEst) + '</div></div>' +
+      '</div>' +
+      '<div style="font-size:11.5px;font-weight:700;color:var(--muted);margin:6px 0 2px;">By Timing</div>' +
+      '<table class="cost-pace-table"><thead><tr><th>Timing</th><th>Est.</th><th>Actual</th><th>Rem.</th></tr></thead><tbody>' +
+        (buildRows(byTiming, timingOrder) || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No Buy/TBD items yet.</td></tr>') +
+      '</tbody></table>' +
+      '<div style="font-size:11.5px;font-weight:700;color:var(--muted);margin:12px 0 2px;">By Room</div>' +
+      '<table class="cost-pace-table"><thead><tr><th>Room</th><th>Est.</th><th>Actual</th><th>Rem.</th></tr></thead><tbody>' +
+        (buildRows(byRoom, roomOrder) || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No Buy/TBD items yet.</td></tr>') +
+      '</tbody></table>';
+  }
+
   function renderSummary() {
     var s = state.summary;
     document.getElementById('kpiGrid').innerHTML =
@@ -1602,6 +1793,7 @@ nav.bottom-nav {
       '<div class="kpi-card"><div class="kpi-label">Purchased</div><div class="kpi-val">' + s.purchasedCount + '</div></div>' +
       '<div class="kpi-card"><div class="kpi-label">Est. Cost</div><div class="kpi-val">' + fmtMoney(s.totalEst) + '</div></div>' +
       '<div class="kpi-card"><div class="kpi-label">Actual</div><div class="kpi-val">' + fmtMoney(s.totalAct) + '</div></div>';
+    renderCostPacing();
     document.getElementById('summaryBySource').innerHTML = renderBars(s.bySource, s.totalItems);
     document.getElementById('summaryByTiming').innerHTML = renderBars(s.byTiming, s.totalItems);
     document.getElementById('summaryByStatus').innerHTML = renderBars(s.byStatus, s.totalItems);
@@ -1744,6 +1936,53 @@ nav.bottom-nav {
   var aiIdeas = [];
   var ideasLoading = false;
   var ideasRoomFilter = 'ALL';
+  var openPriceRow = null;
+  var showDismissedIdeas = false;
+  var dismissedIdeas = [];
+  var dismissedIdeasRaw = [];
+  try {
+    dismissedIdeas = JSON.parse(localStorage.getItem('hm_dismissed_ideas') || '[]');
+    if (!Array.isArray(dismissedIdeas)) dismissedIdeas = [];
+  } catch (e) { dismissedIdeas = []; }
+  try {
+    dismissedIdeasRaw = JSON.parse(localStorage.getItem('hm_dismissed_ideas_raw') || '[]');
+    if (!Array.isArray(dismissedIdeasRaw)) dismissedIdeasRaw = [];
+  } catch (e) { dismissedIdeasRaw = []; }
+
+  function saveDismissedIdeas() {
+    try {
+      localStorage.setItem('hm_dismissed_ideas', JSON.stringify(dismissedIdeas));
+      localStorage.setItem('hm_dismissed_ideas_raw', JSON.stringify(dismissedIdeasRaw));
+    } catch (e) {}
+  }
+
+  function saveInlinePrice(rowNum, estVal, actVal, overrideStatus, triggerBtn) {
+    var it = state.items.find(function(x) { return x.rowNumber === rowNum; });
+    if (!it) return;
+    if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = 'Saving…'; }
+    var payload = {
+      room: it.room, category: it.category, item: it.item, source: it.source,
+      timing: it.timing, priority: it.priority,
+      status: overrideStatus || it.status,
+      estCost: estVal === '' ? '' : Number(estVal),
+      actualCost: actVal === '' ? '' : Number(actVal),
+      linkLabel: it.linkLabel || '', linkUrl: it.linkUrl || '',
+      notes: it.notes || ''
+    };
+    google.script.run
+      .withSuccessHandler(function(data) {
+        openPriceRow = null;
+        state = data;
+        renderAll();
+        toast(overrideStatus === 'Purchased' ? ('Updated & marked "' + it.item + '" Purchased') : ('Saved price for "' + it.item + '"'));
+      })
+      .withFailureHandler(function(err) {
+        if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = 'Save'; }
+        toast('Price update failed: ' + (err && err.message ? err.message : err), 4000);
+      })
+      .updateItem(rowNum, payload);
+  }
+
   var ideasEventsBound = false;
 
   function normIdeaName(s) {
@@ -1783,7 +2022,7 @@ nav.bottom-nav {
         btn.textContent = 'Generating AI Ideas…';
         var statusEl = document.getElementById('ideasStatus');
         if (statusEl) statusEl.textContent = 'Asking Gemini for 6 fresh apartment-only ideas…';
-        var exclude = CURATED_IDEAS.concat(aiIdeas).map(function(x) { return x.item; });
+        var exclude = CURATED_IDEAS.concat(aiIdeas).map(function(x) { return x.item; }).concat(dismissedIdeasRaw);
         google.script.run
           .withSuccessHandler(function(res) {
             ideasLoading = false;
@@ -1839,15 +2078,31 @@ nav.bottom-nav {
       rf.innerHTML = opts.join('');
     }
 
+    var dismissedSet = {};
+    dismissedIdeas.forEach(function(k) { dismissedSet[k] = true; });
+    var dismissedInPool = 0;
+    pool.forEach(function(x) { if (dismissedSet[normIdeaName(x.item)]) dismissedInPool++; });
+
     var visible = pool.filter(function(x) {
-      if (ideasRoomFilter === 'ALL') return true;
-      return shortRoom(x.room) === ideasRoomFilter;
+      if (ideasRoomFilter !== 'ALL' && shortRoom(x.room) !== ideasRoomFilter) return false;
+      var isDis = Boolean(dismissedSet[normIdeaName(x.item)]);
+      return showDismissedIdeas ? isDis : !isDis;
     });
 
     var noteEl = document.getElementById('ideasCountNote');
     if (noteEl) {
       var shownCurated = Math.min(ideasShownCount, CURATED_IDEAS.length);
-      noteEl.textContent = 'Showing ' + visible.length + ' of ' + pool.length + ' ideas (' + shownCurated + '/' + CURATED_IDEAS.length + ' curated' + (aiIdeas.length ? (' + ' + aiIdeas.length + ' AI') : '') + ')';
+      var toggleHtml = dismissedIdeas.length
+        ? ' · <button type="button" class="ideas-link-btn" id="toggleDismissedIdeasBtn">' + (showDismissedIdeas ? 'Back to active ideas' : ('Show dismissed (' + dismissedIdeas.length + ')')) + '</button>'
+        : '';
+      noteEl.innerHTML = 'Showing ' + visible.length + ' ' + (showDismissedIdeas ? 'dismissed' : 'active') + ' ideas (' + shownCurated + '/' + CURATED_IDEAS.length + ' curated' + (aiIdeas.length ? (' + ' + aiIdeas.length + ' AI') : '') + (dismissedInPool && !showDismissedIdeas ? (', ' + dismissedInPool + ' hidden') : '') + ')' + toggleHtml;
+      var tBtn = document.getElementById('toggleDismissedIdeasBtn');
+      if (tBtn) {
+        tBtn.addEventListener('click', function() {
+          showDismissedIdeas = !showDismissedIdeas;
+          renderIdeas();
+        });
+      }
     }
 
     var loadBtn = document.getElementById('loadMoreIdeasBtn');
@@ -1858,7 +2113,7 @@ nav.bottom-nav {
     }
 
     if (!visible.length) {
-      listEl.innerHTML = '<div class="empty">No ideas match this room filter.</div>';
+      listEl.innerHTML = '<div class="empty">' + (showDismissedIdeas ? 'No dismissed ideas in this room.' : 'No active ideas match this room filter.') + '</div>';
       return;
     }
 
@@ -1866,7 +2121,14 @@ nav.bottom-nav {
       var onList = Boolean(existingSet[normIdeaName(idea.item)]);
       var timingShort = idea.timing === 'Buy After Moving' ? 'After move' : 'Before move';
       var estTxt = (idea.estCost != null && idea.estCost !== '') ? ('Est. $' + Math.round(Number(idea.estCost))) : '';
-      return '<div class="idea-card">' +
+      var isDis = Boolean(dismissedSet[normIdeaName(idea.item)]);
+      var actionsHtml = isDis
+        ? '<div class="idea-actions"><button type="button" class="idea-dismiss-btn" data-restore-idx="' + idx + '" title="Restore idea">Restore</button></div>'
+        : '<div class="idea-actions">' +
+            '<button type="button" class="idea-add-btn' + (onList ? ' added' : '') + '" data-idea-idx="' + idx + '"' + (onList ? ' disabled' : '') + '>' + (onList ? 'On List ✓' : '+ Add') + '</button>' +
+            '<button type="button" class="idea-dismiss-btn" data-dismiss-idx="' + idx + '" title="Not needed — hide this idea" aria-label="Dismiss idea">×</button>' +
+          '</div>';
+      return '<div class="idea-card' + (isDis ? ' is-dismissed' : '') + '">' +
         '<div class="idea-main">' +
           '<div class="idea-title">' + esc(idea.item) + (idea.isAi ? ' <span class="idea-ai-badge">AI</span>' : '') + '</div>' +
           '<div class="idea-meta">' +
@@ -1877,11 +2139,40 @@ nav.bottom-nav {
           '</div>' +
           (idea.notes ? '<div class="idea-note">' + esc(idea.notes) + '</div>' : '') +
         '</div>' +
-        '<button type="button" class="idea-add-btn' + (onList ? ' added' : '') + '" data-idea-idx="' + idx + '"' + (onList ? ' disabled' : '') + '>' + (onList ? 'On List ✓' : '+ Add') + '</button>' +
+        actionsHtml +
       '</div>';
     }).join('');
 
-    listEl.querySelectorAll('.idea-add-btn:not([disabled])').forEach(function(b) {
+    listEl.querySelectorAll('[data-dismiss-idx]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var i = Number(b.getAttribute('data-dismiss-idx'));
+        var idea = visible[i];
+        if (!idea) return;
+        var k = normIdeaName(idea.item);
+        if (k && dismissedIdeas.indexOf(k) === -1) {
+          dismissedIdeas.push(k);
+          dismissedIdeasRaw.push(idea.item);
+          saveDismissedIdeas();
+        }
+        renderIdeas();
+        toast('Hid "' + idea.item + '"');
+      });
+    });
+    listEl.querySelectorAll('[data-restore-idx]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var i = Number(b.getAttribute('data-restore-idx'));
+        var idea = visible[i];
+        if (!idea) return;
+        var k = normIdeaName(idea.item);
+        dismissedIdeas = dismissedIdeas.filter(function(x) { return x !== k; });
+        dismissedIdeasRaw = dismissedIdeasRaw.filter(function(x) { return normIdeaName(x) !== k; });
+        saveDismissedIdeas();
+        if (!dismissedIdeas.length) showDismissedIdeas = false;
+        renderIdeas();
+        toast('Restored "' + idea.item + '"');
+      });
+    });
+        listEl.querySelectorAll('.idea-add-btn:not([disabled])').forEach(function(b) {
       b.addEventListener('click', function() {
         var i = Number(b.getAttribute('data-idea-idx'));
         var idea = visible[i];
