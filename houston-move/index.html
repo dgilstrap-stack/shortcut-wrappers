@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.2-2027-01-01">
+<meta name="hm-build" content="v1.4-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -67,7 +67,7 @@ header.app-header {
   position: sticky; top: 0; z-index: 30;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 20px 16px 12px;
+  padding: calc(20px + env(safe-area-inset-top)) 16px 12px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .brand {
@@ -249,6 +249,47 @@ nav.bottom-nav {
 .spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .helper-note { font-size: 12px; color: var(--muted); margin: 4px 0 10px; line-height: 1.4; }
+
+/* === v1.3 Enhancements === */
+.cost-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; box-shadow: var(--shadow);
+}
+.cost-strip-item { display: flex; align-items: baseline; gap: 5px; }
+.cost-strip-lbl { color: var(--muted); font-weight: 600; }
+.cost-strip-val { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.toast-undo {
+  background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.38);
+  border-radius: 6px; padding: 3px 9px; margin-left: 10px; font-size: 12px; font-weight: 700;
+  cursor: pointer;
+}
+.toast-undo:active { background: rgba(255,255,255,0.3); }
+.done-group {
+  margin-top: 8px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-alt); overflow: hidden;
+}
+.done-group > summary {
+  list-style: none; cursor: pointer; padding: 7px 11px; font-size: 12px;
+  font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+  user-select: none;
+}
+.done-group > summary::-webkit-details-marker { display: none; }
+.done-group > summary::after { content: '▸'; font-size: 11px; transition: transform .15s ease; }
+.done-group[open] > summary::after { transform: rotate(90deg); }
+.done-group-body { padding: 4px 11px 8px; border-top: 1px solid var(--border); }
+.fit-save-row {
+  display: flex; gap: 8px; margin-top: 10px; align-items: center;
+}
+.fit-save-row .select { flex: 1; min-width: 0; font-size: 13px; padding: 7px 9px; }
+.fit-save-row .btn { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
+.tour-card-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+}
+.tour-count {
+  font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
 </style>
 </head>
 <body>
@@ -439,7 +480,9 @@ nav.bottom-nav {
       </select>
     </div>
     <div class="chip-strip" id="sourceChips"></div>
+    <div class="chip-strip" id="quickFilterChips"></div>
     <div class="chip-strip" id="roomChips"></div>
+    <div class="cost-strip" id="costStrip" style="display:none;"></div>
     <div class="helper-note" id="itemsCountNote">Loading live spreadsheet…</div>
     <div id="itemsList"></div>
   </section>
@@ -523,6 +566,7 @@ nav.bottom-nav {
 
   <!-- HOUSE PROJECTS TAB -->
   <section id="view-projects" class="tab-view">
+    <div id="tourChecklistCard"></div>
     <div id="projectsList"></div>
   </section>
 </main>
@@ -677,6 +721,7 @@ nav.bottom-nav {
   var state = null;
   var filterSource = 'ALL';
   var filterRoom = 'ALL';
+  var activeQuickFilter = '';
   var editingRow = null;
 
   function initTheme() {
@@ -700,12 +745,27 @@ nav.bottom-nav {
     var pill = document.getElementById('countdownPill');
     if (pill) pill.textContent = months > 0 ? months + ' mo left' : 'Move month';
   }
-  function toast(msg, ms) {
+  function toast(msg, ms, undoFn) {
     var el = document.getElementById('toast');
-    el.textContent = msg;
+    el.innerHTML = '';
+    var txt = document.createElement('span');
+    txt.textContent = msg;
+    el.appendChild(txt);
+    if (typeof undoFn === 'function') {
+      var uBtn = document.createElement('button');
+      uBtn.type = 'button';
+      uBtn.className = 'toast-undo';
+      uBtn.textContent = 'Undo';
+      uBtn.onclick = function() {
+        el.classList.remove('show');
+        clearTimeout(toast._t);
+        undoFn();
+      };
+      el.appendChild(uBtn);
+    }
     el.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function() { el.classList.remove('show'); }, ms || 2400);
+    toast._t = setTimeout(function() { el.classList.remove('show'); }, ms || (undoFn ? 4500 : 2400));
   }
   function esc(s) {
     return String(s == null ? '' : s)
@@ -743,6 +803,7 @@ nav.bottom-nav {
   function renderAll() {
     if (!state) return;
     renderSourceChips();
+    renderQuickFilterChips();
     renderRoomChips();
     renderItems();
     renderSummary();
@@ -803,6 +864,29 @@ nav.bottom-nav {
     });
   }
 
+  function renderQuickFilterChips() {
+    var el = document.getElementById('quickFilterChips');
+    if (!el) return;
+    var pills = [
+      { id: 'buy_before', label: 'Buy Before' },
+      { id: 'buy_after', label: 'Buy After' },
+      { id: 'high_prio', label: 'High Priority' },
+      { id: 'has_cost', label: 'Has Cost' }
+    ];
+    el.innerHTML = pills.map(function(p) {
+      var active = activeQuickFilter === p.id ? ' active' : '';
+      return '<button class="chip' + active + '" data-qf="' + p.id + '">' + p.label + '</button>';
+    }).join('');
+    el.querySelectorAll('.chip').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-qf');
+        activeQuickFilter = (activeQuickFilter === id) ? '' : id;
+        renderQuickFilterChips();
+        renderItems();
+      };
+    });
+  }
+
   function renderItems() {
     var q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
     var st = document.getElementById('statusFilter').value;
@@ -810,12 +894,34 @@ nav.bottom-nav {
       if (filterSource !== 'ALL' && it.source !== filterSource) return false;
       if (filterRoom !== 'ALL' && shortRoom(it.room) !== filterRoom) return false;
       if (st !== 'ALL' && it.status !== st) return false;
+      if (activeQuickFilter === 'buy_before' && it.timing !== 'Buy Before Moving') return false;
+      if (activeQuickFilter === 'buy_after' && it.timing !== 'Buy After Moving') return false;
+      if (activeQuickFilter === 'high_prio' && it.priority !== 'High') return false;
+      if (activeQuickFilter === 'has_cost' && it.estCost == null && it.actualCost == null) return false;
       if (q) {
         var hay = (it.item + ' ' + it.room + ' ' + it.category + ' ' + it.notes + ' ' + it.source).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
     });
+
+    var estSum = 0, actSum = 0, estCount = 0, actCount = 0;
+    filtered.forEach(function(it) {
+      if (it.estCost != null && !isNaN(Number(it.estCost))) { estSum += Number(it.estCost); estCount++; }
+      if (it.actualCost != null && !isNaN(Number(it.actualCost))) { actSum += Number(it.actualCost); actCount++; }
+    });
+    var costStrip = document.getElementById('costStrip');
+    if (costStrip) {
+      if (estCount || actCount) {
+        costStrip.style.display = 'flex';
+        costStrip.innerHTML =
+          '<div class="cost-strip-item"><span class="cost-strip-lbl">Est.</span><span class="cost-strip-val">' + fmtMoney(estSum) + '</span></div>' +
+          '<div class="cost-strip-item"><span class="cost-strip-lbl">Actual</span><span class="cost-strip-val">' + fmtMoney(actSum) + '</span></div>' +
+          '<div class="cost-strip-item"><span class="cost-strip-lbl">Priced</span><span class="cost-strip-val">' + Math.max(estCount, actCount) + '/' + filtered.length + '</span></div>';
+      } else {
+        costStrip.style.display = 'none';
+      }
+    }
 
     document.getElementById('itemsCountNote').textContent = 'Showing ' + filtered.length + ' of ' + state.items.length + ' apartment items';
     var listEl = document.getElementById('itemsList');
@@ -863,10 +969,20 @@ nav.bottom-nav {
         var src = btn.getAttribute('data-src');
         var item = state.items.find(function(x) { return x.rowNumber === row; });
         if (!item || item.source === src) return;
+        var prevSrc = item.source;
         item.source = src;
         renderItems();
         google.script.run
-          .withSuccessHandler(function(data) { state = data; renderAll(); toast('Updated to ' + src); })
+          .withSuccessHandler(function(data) {
+            state = data; renderAll();
+            var label = src === 'Buy for Apartment' ? 'Buy' : (src === 'Bring from Current House' ? 'Bring' : 'TBD');
+            toast('Set to ' + label, 4500, function() {
+              google.script.run
+                .withSuccessHandler(function(d2) { state = d2; renderAll(); toast('Reverted'); })
+                .withFailureHandler(function(e2) { loadState(); toast('Undo failed: ' + e2.message, 3500); })
+                .quickSetSource(row, prevSrc);
+            });
+          })
           .withFailureHandler(function(err) { loadState(); toast('Update failed: ' + err.message, 3500); })
           .quickSetSource(row, src);
       };
@@ -940,22 +1056,75 @@ nav.bottom-nav {
     var rl = room.lFt * 12;
     if (!w || !d) { res.innerHTML = ''; return; }
 
-    var remA = Math.min(rw - w, rl - d);
-    var remB = Math.min(rw - d, rl - w);
-    var bestClear = Math.max(remA, remB);
-    var orient = remB > remA
+    var h = parseFloat(document.getElementById('fitH').value) || 0;
+    var remAW = rw - w, remAL = rl - d;
+    var remBW = rw - d, remBL = rl - w;
+    var remA = Math.min(remAW, remAL);
+    var remB = Math.min(remBW, remBL);
+    var useRot = remB > remA;
+    var bestClear = useRot ? remB : remA;
+    var gapW = useRot ? remBW : remAW;
+    var gapL = useRot ? remBL : remAL;
+    var orient = useRot
       ? 'Rotated (' + d + '" along ' + room.wFt + "' wall, " + w + '" along ' + room.lFt + "' wall)"
       : 'Standard (' + w + '" along ' + room.wFt + "' wall, " + d + '" along ' + room.lFt + "' wall)";
 
     var cls = 'ok', headline = 'Fits Comfortably';
     if (bestClear < 0) { cls = 'big'; headline = 'Too Big for Room'; }
-    else if (bestClear < 30) { cls = 'tight'; headline = 'Tight Fit (check 30"–36" walkways)'; }
+    else if (bestClear < 30) { cls = 'tight'; headline = 'Tight Fit (< 30" walkway)'; }
+    else if (bestClear < 36) { cls = 'tight'; headline = 'Manageable (30"–35" clearance)'; }
+
+    var tip = '';
+    if (room.key === 'Balcony') tip = 'Watch the inward-swinging balcony door.';
+    else if (room.key === 'Living / Dining' || room.key === 'Living/Dining') tip = 'Keep TV console 15"–18" D on left wall, sofa flush on right wall, and balcony door swing clear.';
+    else if (room.key === 'Kitchen') tip = 'Vertical north-south center island; no island barstools planned.';
+    else if (room.key.indexOf('Bedroom') !== -1) tip = 'Aim for 30"–36" walkway clearance on bed sides.';
+
+    var itemOpts = (state.items || []).map(function(it) {
+      return '<option value="' + it.rowNumber + '">' + esc(it.item) + '</option>';
+    }).join('');
+    var dimsLabel = w + '"W × ' + d + '"D' + (h ? ' × ' + h + '"H' : '');
 
     res.innerHTML = '<div class="verdict ' + cls + '">' +
       '<strong>' + headline + '</strong> in ' + esc(room.label) + ' (' + rw + '" × ' + rl + '").<br>' +
-      'Tightest remaining clearance: <strong>' + bestClear + '"</strong> · ' + esc(orient) +
-      (room.key === 'Balcony' ? '<br>Watch the inward-swinging balcony door.' : '') +
-    '</div>';
+      'Remaining: <strong>' + gapW + '" W</strong> × <strong>' + gapL + '" L</strong> · ' + esc(orient) +
+      (tip ? '<br>' + esc(tip) : '') +
+      '</div>' +
+      (itemOpts ? '<div class="fit-save-row">' +
+        '<select id="fitSaveItem" class="select"><option value="">Save dims to item Notes…</option>' + itemOpts + '</select>' +
+        '<button type="button" class="btn btn-primary" id="fitSaveBtn">Save</button>' +
+      '</div>' : '');
+
+    var saveBtn = document.getElementById('fitSaveBtn');
+    if (saveBtn) {
+      saveBtn.onclick = function() {
+        var row = Number(document.getElementById('fitSaveItem').value);
+        if (!row) { toast('Pick an item first'); return; }
+        var it = (state.items || []).find(function(x) { return x.rowNumber === row; });
+        if (!it) return;
+        var noteAdd = 'Dims: ' + dimsLabel + ' — ' + headline + ' in ' + room.label + ' (' + bestClear + '" min gap)';
+        var newNotes = it.notes ? (it.notes + ' | ' + noteAdd) : noteAdd;
+        var payload = {
+          room: it.room, category: it.category, item: it.item, source: it.source,
+          timing: it.timing, priority: it.priority, status: it.status,
+          estCost: it.estCost == null ? '' : it.estCost,
+          actualCost: it.actualCost == null ? '' : it.actualCost,
+          linkLabel: it.linkLabel || '', linkUrl: it.linkUrl || '',
+          notes: newNotes
+        };
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving…';
+        google.script.run
+          .withSuccessHandler(function(data) {
+            state = data; renderAll(); toast('Saved dims to ' + it.item);
+          })
+          .withFailureHandler(function(err) {
+            saveBtn.disabled = false; saveBtn.textContent = 'Save';
+            toast('Save failed: ' + err.message, 3500);
+          })
+          .updateItem(row, payload);
+      };
+    }
   }
 
   function renderOptions() {
@@ -964,25 +1133,104 @@ nav.bottom-nav {
       el.innerHTML = '<div class="empty">No saved options yet.</div>';
       return;
     }
-    el.innerHTML = state.options.map(function(o) {
-      return '<div class="proj-row" style="justify-content:space-between;">' +
-        '<div><div style="font-weight:600;">' + esc(o.label) + '</div><div style="font-size:12px;color:var(--muted);">' + esc(o.group) + '</div></div>' +
-        (o.url ? '<a class="edit-btn" style="text-decoration:none;" href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '') +
+    el.innerHTML = state.options.map(function(o, i) {
+      return '<div class="proj-row" style="justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div style="min-width:0;flex:1;"><div style="font-weight:600;word-break:break-word;">' + esc(o.label) + '</div><div style="font-size:12px;color:var(--muted);">' + esc(o.group) + '</div></div>' +
+        '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+          '<button type="button" class="edit-btn" data-promote="' + i + '">+ Items</button>' +
+          (o.url ? '<a class="edit-btn" style="text-decoration:none;" href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '') +
+        '</div>' +
       '</div>';
     }).join('');
+    el.querySelectorAll('button[data-promote]').forEach(function(btn) {
+      btn.onclick = function() {
+        var o = state.options[Number(btn.getAttribute('data-promote'))];
+        if (!o) return;
+        var grpParts = String(o.group || '').split('—');
+        var roomGuess = (grpParts[0] || '').trim();
+        openModal({
+          item: o.label || '',
+          room: roomGuess,
+          category: 'Furniture',
+          source: 'Buy for Apartment',
+          timing: 'Buy Before Moving',
+          priority: 'Medium',
+          status: 'Planned',
+          linkLabel: o.label || 'Product Link',
+          linkUrl: o.url || '',
+          notes: ''
+        });
+        editingRow = null;
+        document.getElementById('modalTitle').textContent = 'Promote Option to Items';
+        document.getElementById('mDelete').style.display = 'none';
+      };
+    });
+  }
+
+  var TOUR_CHECKS = [
+    { id: 'micro', text: 'Built-in microwave included?' },
+    { id: 'wd', text: 'In-unit washer / dryer included?' },
+    { id: 'balcony', text: 'Balcony door swing clearance confirmed?' },
+    { id: 'outlets', text: 'Living room outlet / TV wall hookup locations?' },
+    { id: 'fiber', text: 'Fiber internet provider & speed availability?' },
+    { id: 'closets', text: 'Closet shelving & hanging rod dimensions?' },
+    { id: 'appliances', text: 'Kitchen fridge & oven clearance dimensions?' },
+    { id: 'parking', text: 'Assigned parking / EV charging availability?' }
+  ];
+
+  function renderTourChecklist() {
+    var box = document.getElementById('tourChecklistCard');
+    if (!box) return;
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('hm_tour_checks') || '{}'); } catch (e) {}
+    var doneCount = TOUR_CHECKS.filter(function(c) { return saved[c.id]; }).length;
+    var activeHtml = TOUR_CHECKS.filter(function(c) { return !saved[c.id]; }).map(function(c) {
+      return '<label class="proj-row"><input type="checkbox" data-tour="' + c.id + '"><span>' + esc(c.text) + '</span></label>';
+    }).join('');
+    var doneHtml = TOUR_CHECKS.filter(function(c) { return saved[c.id]; }).map(function(c) {
+      return '<label class="proj-row done"><input type="checkbox" checked data-tour="' + c.id + '"><span>' + esc(c.text) + '</span></label>';
+    }).join('');
+    box.innerHTML =
+      '<div class="section-title" style="margin-top:0;">Apartment To Confirm (Tour Checklist)</div>' +
+      '<div class="card">' +
+        '<div class="tour-card-head"><span style="font-size:12.5px;color:var(--muted);">The Gaillard walkthrough checks (saved on this device)</span><span class="tour-count">' + doneCount + '/' + TOUR_CHECKS.length + '</span></div>' +
+        (activeHtml || '<div class="helper-note" style="margin:0;">All walkthrough checks confirmed!</div>') +
+        (doneHtml ? '<details class="done-group"><summary>Confirmed (' + doneCount + ')</summary><div class="done-group-body">' + doneHtml + '</div></details>' : '') +
+      '</div>';
+
+    box.querySelectorAll('input[data-tour]').forEach(function(cb) {
+      cb.onchange = function() {
+        var id = cb.getAttribute('data-tour');
+        saved[id] = cb.checked;
+        try { localStorage.setItem('hm_tour_checks', JSON.stringify(saved)); } catch (e) {}
+        renderTourChecklist();
+        toast(cb.checked ? 'Marked confirmed' : 'Reopened', 3500, function() {
+          saved[id] = !cb.checked;
+          try { localStorage.setItem('hm_tour_checks', JSON.stringify(saved)); } catch (e) {}
+          renderTourChecklist();
+        });
+      };
+    });
   }
 
   function renderProjects() {
+    renderTourChecklist();
     var el = document.getElementById('projectsList');
     el.innerHTML = state.projects.map(function(col) {
-      var rows = col.items.map(function(it) {
+      var activeItems = col.items.filter(function(it) { return !it.done; });
+      var doneItems = col.items.filter(function(it) { return it.done; });
+      var rowHtml = function(it) {
         return '<label class="proj-row' + (it.done ? ' done' : '') + '">' +
           '<input type="checkbox" ' + (it.done ? 'checked' : '') + ' data-col="' + col.colIndex + '" data-row="' + it.rowNumber + '">' +
           '<span>' + esc(it.text) + '</span>' +
         '</label>';
-      }).join('') || '<div class="helper-note">No items yet.</div>';
+      };
+      var activeRows = activeItems.map(rowHtml).join('') || (doneItems.length ? '<div class="helper-note" style="margin:2px 0;">All items completed!</div>' : '<div class="helper-note">No items yet.</div>');
+      var doneSection = doneItems.length
+        ? '<details class="done-group"><summary>Completed (' + doneItems.length + ')</summary><div class="done-group-body">' + doneItems.map(rowHtml).join('') + '</div></details>'
+        : '';
       return '<div class="section-title">' + esc(col.title) + '</div>' +
-        '<div class="card">' + rows +
+        '<div class="card">' + activeRows + doneSection +
           '<div style="display:flex;gap:6px;margin-top:10px;">' +
             '<input type="text" class="input" placeholder="Add to ' + esc(col.title) + '…" id="projAdd-' + col.colIndex + '">' +
             '<button class="btn btn-primary" data-addcol="' + col.colIndex + '">Add</button>' +
@@ -994,11 +1242,24 @@ nav.bottom-nav {
       cb.onchange = function() {
         var col = Number(cb.getAttribute('data-col'));
         var row = Number(cb.getAttribute('data-row'));
-        cb.closest('.proj-row').classList.toggle('done', cb.checked);
+        var nextDone = cb.checked;
+        var prevDone = !nextDone;
+        var targetCol = state.projects.find(function(c) { return c.colIndex === col; });
+        var targetIt = targetCol && targetCol.items.find(function(i) { return i.rowNumber === row; });
+        if (targetIt) targetIt.done = nextDone;
+        renderProjects();
         google.script.run
-          .withSuccessHandler(function(data) { state = data; })
+          .withSuccessHandler(function(data) {
+            state = data; renderProjects();
+            toast(nextDone ? 'Marked done' : 'Reopened', 4500, function() {
+              google.script.run
+                .withSuccessHandler(function(d2) { state = d2; renderProjects(); toast('Reverted'); })
+                .withFailureHandler(function(e2) { loadState(); toast('Undo failed: ' + e2.message, 3500); })
+                .toggleHouseProject(col, row, prevDone);
+            });
+          })
           .withFailureHandler(function(err) { loadState(); toast('Failed: ' + err.message, 3500); })
-          .toggleHouseProject(col, row, cb.checked);
+          .toggleHouseProject(col, row, nextDone);
       };
     });
 
