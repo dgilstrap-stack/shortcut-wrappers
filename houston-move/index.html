@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.11-2027-01-01">
+<meta name="hm-build" content="v1.12-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -1389,6 +1389,7 @@ nav.bottom-nav {
 
     var estSum = 0, actSum = 0, estCount = 0, actCount = 0;
     filtered.forEach(function(it) {
+      if (it.source === 'Bring from Current House') return;
       if (it.estCost != null && !isNaN(Number(it.estCost))) { estSum += Number(it.estCost); estCount++; }
       if (it.actualCost != null && !isNaN(Number(it.actualCost))) { actSum += Number(it.actualCost); actCount++; }
     });
@@ -1442,11 +1443,12 @@ nav.bottom-nav {
       var isOpen = !collapsedGroups[grpId];
       var gCost = 0, gHasCost = false, gAnyEst = false;
       rows.forEach(function(it) {
+        if (it.source === 'Bring from Current House') return;
         if (it.actualCost != null && !isNaN(Number(it.actualCost))) { gCost += Number(it.actualCost); gHasCost = true; }
         else if (it.estCost != null && !isNaN(Number(it.estCost))) { gCost += Number(it.estCost); gHasCost = true; gAnyEst = true; }
       });
       var rowsHtml = rows.map(function(it) {
-        var costStr = it.actualCost != null ? fmtMoney(it.actualCost) : (it.estCost != null ? '~' + fmtMoney(it.estCost) : '');
+        var costStr = it.source === 'Bring from Current House' ? '' : (it.actualCost != null ? fmtMoney(it.actualCost) : (it.estCost != null ? '~' + fmtMoney(it.estCost) : ''));
         var doneCls = (it.status === 'Purchased' || it.status === 'Cancelled') ? ' is-done' : '';
         var showAbbr = groupBy !== 'room';
         var abbrHtml = showAbbr ? '<span class="room-abbr" title="' + esc(shortRoom(it.room)) + '">' + esc(roomAbbr(it.room)) + '</span>' : '';
