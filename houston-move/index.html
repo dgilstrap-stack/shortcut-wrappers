@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.12-2027-01-01">
+<meta name="hm-build" content="v1.13-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -214,13 +214,35 @@ main { max-width: 780px; margin: 0 auto; padding: 14px 14px 20px; }
 nav.bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
   background: var(--surface); border-top: 1px solid var(--border);
-  display: grid; grid-template-columns: repeat(5, 1fr);
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
 }
 .nav-btn {
   border: 0; background: transparent; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; gap: 3px;
-  font-size: 10.5px; font-weight: 600; padding: 5px 2px; cursor: pointer;
+  font-size: 9.5px; font-weight: 600; padding: 5px 1px; cursor: pointer;
+}
+.idea-card {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+}
+.idea-main { flex: 1; min-width: 0; }
+.idea-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.idea-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.idea-note { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+.idea-add-btn {
+  flex-shrink: 0; border: 1px solid var(--accent); background: var(--accent);
+  color: var(--accent-text); border-radius: 8px; padding: 6px 10px;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.idea-add-btn.added {
+  background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); cursor: default;
+}
+.idea-add-btn:disabled { opacity: .85; }
+.idea-ai-badge {
+  display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+  border-radius: 999px; background: var(--buy-soft); color: var(--buy);
 }
 .nav-btn.active { color: var(--accent); }
 
@@ -977,6 +999,27 @@ nav.bottom-nav {
     </div>
   </section>
 
+  <!-- IDEAS TAB -->
+  <section id="view-ideas" class="tab-view">
+    <div class="card" style="padding:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:15px;font-weight:700;">Apartment Ideas</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Tap <b>+ Add</b> to send an item straight to your Items list.</div>
+        </div>
+        <select id="ideasRoomFilter" aria-label="Filter ideas by room" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);color:var(--text);font-size:12.5px;max-width:170px;">
+          <option value="ALL">All Rooms</option>
+        </select>
+      </div>
+      <div id="ideasCountNote" style="font-size:11.5px;color:var(--muted);margin-top:8px;"></div>
+    </div>
+    <div id="ideasList"></div>
+    <div style="padding:6px 0 18px;text-align:center;">
+      <button type="button" class="btn-secondary" id="loadMoreIdeasBtn" style="width:100%;max-width:340px;padding:10px 14px;font-weight:600;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;">Load More Ideas</button>
+      <div id="ideasStatus" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+    </div>
+  </section>
+
   <!-- HOUSE PROJECTS TAB -->
   <section id="view-projects" class="tab-view">
     <div id="tourChecklistCard"></div>
@@ -1018,6 +1061,14 @@ nav.bottom-nav {
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
     </svg>
     <span>Options</span>
+  </button>
+  <button class="nav-btn" data-tab="ideas">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18h6"></path>
+      <path d="M10 22h4"></path>
+      <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"></path>
+    </svg>
+    <span>Ideas</span>
   </button>
   <button class="nav-btn" data-tab="projects">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1279,6 +1330,7 @@ nav.bottom-nav {
     renderSummary();
     renderFitTab();
     renderOptions();
+    renderIdeas();
     renderProjects();
     populateDatalists();
   }
@@ -1657,6 +1709,213 @@ nav.bottom-nav {
           .updateItem(row, payload);
       };
     }
+  }
+
+  // ===== IDEAS TAB (v1.13) =====
+  var CURATED_IDEAS = [
+    { item: 'Robot Vacuum & Mop', room: "Living / Dining (11' x 21')", category: 'Appliances', estCost: 350, timing: 'Buy After Moving', priority: 'Medium', notes: 'Easy daily upkeep for open living/dining flooring.' },
+    { item: 'Smart Plug Power Strip', room: "Living / Dining (11' x 21')", category: 'Electronics', estCost: 35, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Handy for lamps, TV console, and holiday lights.' },
+    { item: 'Throw Blanket & Pillows Set', room: "Living / Dining (11' x 21')", category: 'Decor', estCost: 90, timing: 'Buy After Moving', priority: 'Low', notes: 'Adds warmth and color once the sofa is placed.' },
+    { item: 'Under-Sink Pull-Out Organizer', room: "Kitchen (13' x 13')", category: 'Storage', estCost: 45, timing: 'Buy Before Moving', priority: 'High', notes: '2-tier slide-out caddy for cleaning supplies.' },
+    { item: 'Electric Kettle', room: "Kitchen (13' x 13')", category: 'Appliances', estCost: 40, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Fast boil for tea, pour-over coffee, and oatmeal.' },
+    { item: 'Over-the-Cabinet Towel Bar', room: "Kitchen (13' x 13')", category: 'Storage', estCost: 18, timing: 'Buy Before Moving', priority: 'Low', notes: 'No-drill dish towel hanging on lower cabinet.' },
+    { item: 'Countertop Compost Bin', room: "Kitchen (13' x 13')", category: 'Kitchen', estCost: 30, timing: 'Buy After Moving', priority: 'Low', notes: 'Charcoal-filtered lidded bin for food scraps.' },
+    { item: 'Food Storage Container Set', room: "Kitchen (13' x 13')", category: 'Kitchen', estCost: 50, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Glass airtight leftovers & meal-prep set.' },
+
+    { item: 'Blackout Curtains & Tension/Clip Rod', room: "Bedroom 1 (12' x 16')", category: 'Window', estCost: 85, timing: 'Buy After Moving', priority: 'High', notes: 'Helps sleep and keeps Houston summer heat down.' },
+    { item: 'Bedside Charging Station', room: "Bedroom 1 (12' x 16')", category: 'Electronics', estCost: 45, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Keeps phone/watch cables tidy on nightstands.' },
+    { item: 'Full-Length Leaning Mirror', room: "Bedroom 1 (12' x 16')", category: 'Decor', estCost: 110, timing: 'Buy After Moving', priority: 'Medium', notes: 'Wall-lean or door-mount with zero drywall holes.' },
+    { item: 'Double-Sink Vanity Tray', room: "Bath 1 (10' x 12')", category: 'Bath', estCost: 28, timing: 'Buy After Moving', priority: 'Low', notes: 'Organizes daily toiletries on the double vanity.' },
+    { item: 'Over-the-Door Shower Caddy', room: "Bath 1 (10' x 12')", category: 'Bath', estCost: 35, timing: 'Buy Before Moving', priority: 'Medium', notes: 'No-drill stainless caddy for the separate shower.' },
+    { item: 'Curved Tension Shower Rod & Liner', room: "Bath 2 (9' x 10')", category: 'Bath', estCost: 45, timing: 'Buy Before Moving', priority: 'High', notes: 'Extra elbow room in the guest tub/shower.' },
+    { item: 'Step Trash Cans (x2 Baths)', room: "Bath 2 (9' x 10')", category: 'Bath', estCost: 50, timing: 'Buy Before Moving', priority: 'High', notes: 'Slim stainless pedal cans for both bathrooms.' },
+    { item: 'Plunger & Toilet Brush Sets (x2)', room: "Whole Apartment", category: 'Cleaning', estCost: 45, timing: 'Buy Before Moving', priority: 'High', notes: 'Essentials you want waiting on move-in day.' },
+
+    { item: 'Velvet Slim Hangers (50-Pack)', room: "Closet 1 (10' x 6')", category: 'Storage', estCost: 30, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Frees up rod space in the walk-in closets.' },
+    { item: 'Stackable Clear Shoe Bins (12-Pack)', room: "Closet 1 (10' x 6')", category: 'Storage', estCost: 65, timing: 'Buy After Moving', priority: 'Low', notes: 'Keeps pairs dust-free along the bottom shelf.' },
+    { item: 'Over-the-Door Coat/Bag Hooks', room: "Entry Closet", category: 'Storage', estCost: 20, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Extra grab-and-go hooks without wall anchors.' },
+    { item: 'Indoor Boot & Shoe Tray', room: "Entry Closet", category: 'Storage', estCost: 25, timing: 'Buy Before Moving', priority: 'Low', notes: 'Catches rain and grit near the front door.' },
+    { item: 'Slim Rolling Laundry Hamper', room: "Laundry Closet", category: 'Laundry', estCost: 40, timing: 'Buy Before Moving', priority: 'Medium', notes: 'Divided sorter that tucks right inside the closet.' },
+    { item: 'Wall-Mount Drying Rack (Accordion)', room: "Laundry Closet", category: 'Laundry', estCost: 45, timing: 'Buy After Moving', priority: 'Low', notes: 'Or freestanding foldable rack for delicates.' },
+    { item: 'Cordless Stick Vacuum', room: "Whole Apartment", category: 'Cleaning', estCost: 250, timing: 'Buy Before Moving', priority: 'High', notes: 'Quick spot cleans across rugs and closets.' },
+    { item: 'Smart Air Purifier (HEPA)', room: "Bedroom 2 (11' x 12')", category: 'Appliances', estCost: 140, timing: 'Buy After Moving', priority: 'Medium', notes: 'Great for Houston allergy seasons.' }
+  ];
+  var ideasShownCount = 8;
+  var aiIdeas = [];
+  var ideasLoading = false;
+  var ideasRoomFilter = 'ALL';
+  var ideasEventsBound = false;
+
+  function normIdeaName(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function allIdeaPool() {
+    var base = CURATED_IDEAS.slice(0, ideasShownCount).map(function(x) {
+      return Object.assign({ isAi: false }, x);
+    });
+    return base.concat(aiIdeas.map(function(x) {
+      return Object.assign({ isAi: true }, x);
+    }));
+  }
+
+  function bindIdeasEvents() {
+    if (ideasEventsBound) return;
+    ideasEventsBound = true;
+    var rf = document.getElementById('ideasRoomFilter');
+    if (rf) {
+      rf.addEventListener('change', function() {
+        ideasRoomFilter = rf.value;
+        renderIdeas();
+      });
+    }
+    var btn = document.getElementById('loadMoreIdeasBtn');
+    if (btn) {
+      btn.addEventListener('click', function() {
+        if (ideasLoading) return;
+        if (ideasShownCount < CURATED_IDEAS.length) {
+          ideasShownCount = Math.min(CURATED_IDEAS.length, ideasShownCount + 8);
+          renderIdeas();
+          return;
+        }
+        ideasLoading = true;
+        btn.disabled = true;
+        btn.textContent = 'Generating AI Ideas…';
+        var statusEl = document.getElementById('ideasStatus');
+        if (statusEl) statusEl.textContent = 'Asking Gemini for 6 fresh apartment-only ideas…';
+        var exclude = CURATED_IDEAS.concat(aiIdeas).map(function(x) { return x.item; });
+        google.script.run
+          .withSuccessHandler(function(res) {
+            ideasLoading = false;
+            btn.disabled = false;
+            if (res && res.error) {
+              if (statusEl) statusEl.textContent = 'Could not load AI ideas: ' + res.error;
+              btn.textContent = 'Load More Ideas (AI)';
+              return;
+            }
+            var added = (res && Array.isArray(res.ideas)) ? res.ideas : [];
+            var seen = {};
+            CURATED_IDEAS.concat(aiIdeas).forEach(function(x) { seen[normIdeaName(x.item)] = true; });
+            var fresh = added.filter(function(x) {
+              var k = normIdeaName(x.item);
+              if (!k || seen[k]) return false;
+              seen[k] = true;
+              return true;
+            });
+            aiIdeas = aiIdeas.concat(fresh);
+            if (statusEl) statusEl.textContent = fresh.length ? ('Added ' + fresh.length + ' new AI ideas.') : 'No new unique ideas returned — try again.';
+            renderIdeas();
+          })
+          .withFailureHandler(function(err) {
+            ideasLoading = false;
+            btn.disabled = false;
+            btn.textContent = 'Load More Ideas (AI)';
+            if (statusEl) statusEl.textContent = 'AI ideas error: ' + (err && err.message ? err.message : err);
+          })
+          .generateApartmentIdeas(exclude);
+      });
+    }
+  }
+
+  function renderIdeas() {
+    var listEl = document.getElementById('ideasList');
+    if (!listEl) return;
+    bindIdeasEvents();
+
+    var pool = allIdeaPool();
+    var existingSet = {};
+    if (state && Array.isArray(state.items)) {
+      state.items.forEach(function(it) { existingSet[normIdeaName(it.item)] = true; });
+    }
+
+    var rf = document.getElementById('ideasRoomFilter');
+    if (rf) {
+      var rooms = {};
+      pool.forEach(function(x) { rooms[shortRoom(x.room)] = true; });
+      var opts = ['<option value="ALL">All Rooms</option>'];
+      Object.keys(rooms).sort().forEach(function(r) {
+        opts.push('<option value="' + esc(r) + '"' + (ideasRoomFilter === r ? ' selected' : '') + '>' + esc(r) + '</option>');
+      });
+      rf.innerHTML = opts.join('');
+    }
+
+    var visible = pool.filter(function(x) {
+      if (ideasRoomFilter === 'ALL') return true;
+      return shortRoom(x.room) === ideasRoomFilter;
+    });
+
+    var noteEl = document.getElementById('ideasCountNote');
+    if (noteEl) {
+      var shownCurated = Math.min(ideasShownCount, CURATED_IDEAS.length);
+      noteEl.textContent = 'Showing ' + visible.length + ' of ' + pool.length + ' ideas (' + shownCurated + '/' + CURATED_IDEAS.length + ' curated' + (aiIdeas.length ? (' + ' + aiIdeas.length + ' AI') : '') + ')';
+    }
+
+    var loadBtn = document.getElementById('loadMoreIdeasBtn');
+    if (loadBtn && !ideasLoading) {
+      loadBtn.textContent = (ideasShownCount < CURATED_IDEAS.length)
+        ? ('Load More Ideas (' + (CURATED_IDEAS.length - ideasShownCount) + ' curated left)')
+        : 'Load More Ideas (AI)';
+    }
+
+    if (!visible.length) {
+      listEl.innerHTML = '<div class="empty">No ideas match this room filter.</div>';
+      return;
+    }
+
+    listEl.innerHTML = visible.map(function(idea, idx) {
+      var onList = Boolean(existingSet[normIdeaName(idea.item)]);
+      var timingShort = idea.timing === 'Buy After Moving' ? 'After move' : 'Before move';
+      var estTxt = (idea.estCost != null && idea.estCost !== '') ? ('Est. $' + Math.round(Number(idea.estCost))) : '';
+      return '<div class="idea-card">' +
+        '<div class="idea-main">' +
+          '<div class="idea-title">' + esc(idea.item) + (idea.isAi ? ' <span class="idea-ai-badge">AI</span>' : '') + '</div>' +
+          '<div class="idea-meta">' +
+            '<span class="room-tag">' + esc(roomAbbr(idea.room)) + '</span>' +
+            '<span>' + esc(shortRoom(idea.room)) + '</span>' +
+            (estTxt ? '<span>· ' + esc(estTxt) + '</span>' : '') +
+            '<span>· ' + esc(timingShort) + '</span>' +
+          '</div>' +
+          (idea.notes ? '<div class="idea-note">' + esc(idea.notes) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="idea-add-btn' + (onList ? ' added' : '') + '" data-idea-idx="' + idx + '"' + (onList ? ' disabled' : '') + '>' + (onList ? 'On List ✓' : '+ Add') + '</button>' +
+      '</div>';
+    }).join('');
+
+    listEl.querySelectorAll('.idea-add-btn:not([disabled])').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var i = Number(b.getAttribute('data-idea-idx'));
+        var idea = visible[i];
+        if (!idea) return;
+        b.disabled = true;
+        b.textContent = 'Adding…';
+        var payload = {
+          room: idea.room || 'Whole Apartment',
+          category: idea.category || 'General',
+          item: idea.item,
+          source: 'Buy for Apartment',
+          timing: idea.timing || 'Buy Before Moving',
+          priority: idea.priority || 'Medium',
+          status: 'Not Started',
+          estCost: idea.estCost != null ? idea.estCost : '',
+          actualCost: '',
+          linkLabel: '',
+          linkUrl: '',
+          notes: idea.notes || ''
+        };
+        google.script.run
+          .withSuccessHandler(function(data) {
+            state = data;
+            renderAll();
+            toast('Added "' + idea.item + '" to Items');
+          })
+          .withFailureHandler(function(err) {
+            b.disabled = false;
+            b.textContent = '+ Add';
+            toast('Add failed: ' + (err && err.message ? err.message : err), 4000);
+          })
+          .addItem(payload);
+      });
+    });
   }
 
   function renderOptions() {
