@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.9-2027-01-01">
+<meta name="hm-build" content="v1.10-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -2203,6 +2203,7 @@ nav.bottom-nav {
         ev.preventDefault();
         ev.stopPropagation();
         var pid = el.getAttribute('data-pid');
+        var wasSelected = (fpSelectedId === pid);
         fpSelectedId = pid;
         var p = fpPieces.find(function(x) { return x.id === pid; });
         if (!p || !stage) return;
@@ -2213,12 +2214,16 @@ nav.bottom-nav {
         var rect = stage.getBoundingClientRect();
         var startX = ev.clientX, startY = ev.clientY;
         var origX = p.x, origY = p.y;
+        var moved = false;
         renderFloorPlanPieces();
         var liveEl = layer.querySelector('.fp-piece[data-pid="' + pid + '"]');
         if (liveEl) {
           function onMove(mv) {
-            var dxPct = ((mv.clientX - startX) / rect.width) * 100;
-            var dyPct = ((mv.clientY - startY) / rect.height) * 100;
+            var dx = mv.clientX - startX;
+            var dy = mv.clientY - startY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+            var dxPct = (dx / rect.width) * 100;
+            var dyPct = (dy / rect.height) * 100;
             p.x = Math.max(0, Math.min(94, origX + dxPct));
             p.y = Math.max(0, Math.min(94, origY + dyPct));
             liveEl.style.left = p.x + '%';
@@ -2227,7 +2232,12 @@ nav.bottom-nav {
           function onUp() {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
-            saveFpPieces();
+            if (wasSelected && !moved) {
+              fpSelectedId = null;
+              renderFloorPlanPieces();
+            } else {
+              saveFpPieces();
+            }
           }
           window.addEventListener('pointermove', onMove);
           window.addEventListener('pointerup', onUp);
@@ -2284,6 +2294,17 @@ nav.bottom-nav {
         saveFpPieces();
         renderFloorPlanPieces();
       };
+    });
+    document.addEventListener('keydown', function(ev) {
+      if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
+      if (!fpShowPlacer || !fpSelectedId) return;
+      var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable)) return;
+      ev.preventDefault();
+      fpPieces = fpPieces.filter(function(x) { return x.id !== fpSelectedId; });
+      fpSelectedId = null;
+      saveFpPieces();
+      renderFloorPlanPieces();
     });
     syncFpToggles();
   }
