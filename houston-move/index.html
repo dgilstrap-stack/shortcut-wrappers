@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.15-2027-01-01">
+<meta name="hm-build" content="v1.16-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -454,6 +454,14 @@ nav.bottom-nav {
   width: 24px; height: 24px; border-radius: 6px; text-decoration: none;
 }
 .row-link-ico:hover { opacity: .85; }
+.row-del-btn {
+  border: 0; background: transparent; color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 26px; border-radius: 6px; padding: 0;
+  cursor: pointer; flex-shrink: 0;
+}
+.row-del-btn:hover { color: var(--danger); background: var(--danger-soft); }
+.row-del-btn:disabled { opacity: .45; cursor: default; }
 .modal-open-link {
   display: none; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600;
   color: var(--accent); text-decoration: none; float: right;
@@ -1371,6 +1379,7 @@ nav.bottom-nav {
   var ICO_TBD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
   var ICO_CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   var ICO_EXT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>';
+  var ICO_TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
   function setLoading(flag) {
     var icon = document.getElementById('refreshIcon');
     if (icon) icon.classList.toggle('spin', Boolean(flag));
@@ -1610,6 +1619,7 @@ nav.bottom-nav {
             '<button class="bring' + (it.source === 'Bring from Current House' ? ' active' : '') + '" data-row="' + it.rowNumber + '" data-src="Bring from Current House" title="Bring from Current House" aria-label="Bring">' + ICO_BRING + '</button>' +
             '<button class="tbd' + (it.source === 'TBD' ? ' active' : '') + '" data-row="' + it.rowNumber + '" data-src="TBD" title="TBD" aria-label="TBD">' + ICO_TBD + '</button>' +
           '</div>' +
+          '<button type="button" class="row-del-btn" data-del-row="' + it.rowNumber + '" title="Delete item" aria-label="Delete item">' + ICO_TRASH + '</button>' +
         '</div>' + editorHtml + '</div>';
       }).join('');
 
@@ -1718,6 +1728,31 @@ nav.bottom-nav {
         var estVal = wrap.querySelector('.ipe-est').value;
         var actVal = wrap.querySelector('.ipe-act').value;
         saveInlinePrice(r, estVal, actVal, null, btn);
+      });
+    });
+        listEl.querySelectorAll('[data-del-row]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var r = Number(btn.getAttribute('data-del-row'));
+        var it = state.items.find(function(x) { return x.rowNumber === r; });
+        var label = it ? it.item : 'this item';
+        if (!confirm('Delete "' + label + '" from Purchases Tracker?')) return;
+        btn.disabled = true;
+        setLoading(true);
+        google.script.run
+          .withSuccessHandler(function(data) {
+            setLoading(false);
+            if (openPriceRow === r) openPriceRow = null;
+            state = data;
+            renderAll();
+            toast('Deleted "' + label + '"');
+          })
+          .withFailureHandler(function(err) {
+            setLoading(false);
+            btn.disabled = false;
+            toast('Delete failed: ' + (err && err.message ? err.message : err), 4000);
+          })
+          .deleteItem(r);
       });
     });
         listEl.querySelectorAll('[data-edit]').forEach(function(btn) {
