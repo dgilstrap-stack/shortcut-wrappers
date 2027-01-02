@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.20-2027-01-01">
+<meta name="hm-build" content="v1.24-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -770,23 +770,33 @@ nav.bottom-nav {
   var HM_GOOGLE_CLIENT_ID = '53490362970-janoejmlsejt2ug817uu3me3jcescthl.apps.googleusercontent.com';
   var HM_API_URL = 'https://script.google.com/macros/s/AKfycbwbuuFAhKxiT6hmTo02FzfM-wtGL14tbW-YaG41BW_rqxT2zU58QfYrZMb0SBalLvaWOw/exec';
   var TOKEN_KEY = 'hm_google_id_token';
+  var SESSION_KEY = 'hm_session_token';
 
   function decodeJwtExp(tok) {
     try {
       var part = tok.split('.')[1];
       if (!part) return 0;
-      var json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+      var b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var json = atob(b64);
       var obj = JSON.parse(json);
       return Number(obj.exp || 0);
     } catch (e) { return 0; }
   }
 
   function getValidToken() {
+    var now = Math.floor(Date.now() / 1000) + 60;
     try {
+      var s = localStorage.getItem(SESSION_KEY) || '';
+      if (s && s.indexOf('sess.') === 0) {
+        var sExp = decodeJwtExp(s);
+        if (sExp && sExp > now) return s;
+        localStorage.removeItem(SESSION_KEY);
+      }
       var t = localStorage.getItem(TOKEN_KEY) || '';
       if (!t) return '';
       var exp = decodeJwtExp(t);
-      if (exp && exp > Math.floor(Date.now() / 1000) + 60) return t;
+      if (exp && exp > now) return t;
       localStorage.removeItem(TOKEN_KEY);
       return '';
     } catch (e) { return ''; }
@@ -862,19 +872,34 @@ nav.bottom-nav {
             if (typeof failureFn === 'function') failureFn(new Error('Sign in required.'));
             return;
           }
+          var reqBody = { action: String(prop), args: args };
+          if (token.indexOf('sess.') === 0) {
+            reqBody.sessionToken = token;
+          } else {
+            reqBody.idToken = token;
+          }
           fetch(HM_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ idToken: token, action: String(prop), args: args })
+            body: JSON.stringify(reqBody)
           })
           .then(function(r) { return r.json(); })
           .then(function(data) {
             if (data && data.ok) {
+              if (data.sessionToken) {
+                try {
+                  localStorage.setItem(SESSION_KEY, data.sessionToken);
+                  localStorage.removeItem(TOKEN_KEY);
+                } catch (e) {}
+              }
               if (typeof successFn === 'function') successFn(data.result);
               return;
             }
             if (data && data.code === 'AUTH_REQUIRED') {
-              try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+              try {
+                localStorage.removeItem(SESSION_KEY);
+                localStorage.removeItem(TOKEN_KEY);
+              } catch (e) {}
               showAuthOverlay(data.error || 'Session expired. Please sign in again.');
             }
             var err = new Error((data && data.error) ? data.error : 'Request failed');
