@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="hm-build" content="v1.10-2027-01-01">
+<meta name="hm-build" content="v1.11-2027-01-01">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Houston Move">
@@ -637,6 +637,20 @@ nav.bottom-nav {
 .fp-piece-info { font-size: 12px; font-weight: 600; color: var(--muted); }
 .fp-piece-actions { display: flex; gap: 6px; }
 
+
+/* 3 side-by-side compact filter dropdowns (v1.11) */
+.filter-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.filter-row-3 .select {
+  padding: 7px 6px;
+  font-size: 12.5px;
+  border-radius: 9px;
+}
+
 </style>
 </head>
 <body>
@@ -826,9 +840,11 @@ nav.bottom-nav {
         <option value="Cancelled">Cancelled</option>
       </select>
     </div>
-    <div class="chip-strip" id="sourceChips"></div>
-    <div class="chip-strip" id="quickFilterChips"></div>
-    <div class="chip-strip" id="roomChips"></div>
+    <div class="filter-row-3">
+      <select id="sourceFilter" class="select" aria-label="Filter by source"></select>
+      <select id="quickFilter" class="select" aria-label="Quick filter"></select>
+      <select id="roomFilter" class="select" aria-label="Filter by room"></select>
+    </div>
     <div class="cost-strip" id="costStrip" style="display:none;"></div>
     <div class="group-bar">
       <div class="group-by-wrap">
@@ -1280,25 +1296,26 @@ nav.bottom-nav {
   }
 
   function renderSourceChips() {
+    var sel = document.getElementById('sourceFilter');
+    if (!sel) return;
     var opts = [
-      { key: 'ALL', label: 'All Sources', cls: '' },
-      { key: 'Buy for Apartment', label: 'Buy', cls: 'src-buy' },
-      { key: 'Bring from Current House', label: 'Bring', cls: 'src-bring' },
-      { key: 'TBD', label: 'TBD', cls: 'src-tbd' }
+      { key: 'ALL', label: 'All Sources' },
+      { key: 'Buy for Apartment', label: 'Buy' },
+      { key: 'Bring from Current House', label: 'Bring' },
+      { key: 'TBD', label: 'TBD' }
     ];
-    document.getElementById('sourceChips').innerHTML = opts.map(function(o) {
-      return '<button class="chip ' + o.cls + (filterSource === o.key ? ' active' : '') + '" data-src="' + esc(o.key) + '">' + esc(o.label) + '</button>';
+    sel.innerHTML = opts.map(function(o) {
+      return '<option value="' + esc(o.key) + '"' + (filterSource === o.key ? ' selected' : '') + '>' + esc(o.label) + '</option>';
     }).join('');
-    document.querySelectorAll('#sourceChips .chip').forEach(function(btn) {
-      btn.onclick = function() {
-        filterSource = btn.getAttribute('data-src');
-        renderSourceChips();
-        renderItems();
-      };
-    });
+    sel.onchange = function() {
+      filterSource = sel.value;
+      renderItems();
+    };
   }
 
   function renderRoomChips() {
+    var sel = document.getElementById('roomFilter');
+    if (!sel) return;
     var counts = {};
     state.items.forEach(function(it) {
       var k = shortRoom(it.room);
@@ -1307,40 +1324,33 @@ nav.bottom-nav {
     });
     if (filterRoom !== 'ALL' && !counts[filterRoom]) filterRoom = 'ALL';
     var keys = ['ALL'].concat(Object.keys(counts).sort());
-    document.getElementById('roomChips').innerHTML = keys.map(function(k) {
-      var lbl = k === 'ALL' ? 'All' : roomAbbr(k) + ' ' + counts[k];
-      return '<button class="chip' + (filterRoom === k ? ' active' : '') + '" data-room="' + esc(k) + '" title="' + esc(k === 'ALL' ? 'All Rooms' : k) + '">' + esc(lbl) + '</button>';
+    sel.innerHTML = keys.map(function(k) {
+      var lbl = k === 'ALL' ? 'All Rooms' : roomAbbr(k) + ' (' + counts[k] + ')';
+      return '<option value="' + esc(k) + '"' + (filterRoom === k ? ' selected' : '') + '>' + esc(lbl) + '</option>';
     }).join('');
-    document.querySelectorAll('#roomChips .chip').forEach(function(btn) {
-      btn.onclick = function() {
-        filterRoom = btn.getAttribute('data-room');
-        renderRoomChips();
-        renderItems();
-      };
-    });
+    sel.onchange = function() {
+      filterRoom = sel.value;
+      renderItems();
+    };
   }
 
   function renderQuickFilterChips() {
-    var el = document.getElementById('quickFilterChips');
-    if (!el) return;
+    var sel = document.getElementById('quickFilter');
+    if (!sel) return;
     var pills = [
+      { id: '', label: 'All Filters' },
       { id: 'buy_before', label: 'Buy Before' },
       { id: 'buy_after', label: 'Buy After' },
       { id: 'high_prio', label: 'High Priority' },
       { id: 'has_cost', label: 'Has Cost' }
     ];
-    el.innerHTML = pills.map(function(p) {
-      var active = activeQuickFilter === p.id ? ' active' : '';
-      return '<button class="chip' + active + '" data-qf="' + p.id + '">' + p.label + '</button>';
+    sel.innerHTML = pills.map(function(p) {
+      return '<option value="' + esc(p.id) + '"' + (activeQuickFilter === p.id ? ' selected' : '') + '>' + esc(p.label) + '</option>';
     }).join('');
-    el.querySelectorAll('.chip').forEach(function(btn) {
-      btn.onclick = function() {
-        var id = btn.getAttribute('data-qf');
-        activeQuickFilter = (activeQuickFilter === id) ? '' : id;
-        renderQuickFilterChips();
-        renderItems();
-      };
-    });
+    sel.onchange = function() {
+      activeQuickFilter = sel.value;
+      renderItems();
+    };
   }
 
   function syncGroupBySeg() {
