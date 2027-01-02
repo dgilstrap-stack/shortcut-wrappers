@@ -1655,11 +1655,14 @@ nav.bottom-nav {
         if (!item || item.source === src) return;
         var prevSrc = item.source;
         item.source = src;
+        if (src === 'Bring from Current House') {
+          item.timing = 'Move from Current House';
+        }
         renderItems();
         google.script.run
           .withSuccessHandler(function(data) {
             state = data; renderAll();
-            var label = src === 'Buy for Apartment' ? 'Buy' : (src === 'Bring from Current House' ? 'Bring' : 'TBD');
+            var label = src === 'Buy for Apartment' ? 'Buy' : (src === 'Bring from Current House' ? 'Bring · Move from Current House' : 'TBD');
             toast('Set to ' + label, 4500, function() {
               google.script.run
                 .withSuccessHandler(function(d2) { state = d2; renderAll(); toast('Reverted'); })
@@ -2452,7 +2455,7 @@ nav.bottom-nav {
       room: document.getElementById('mRoom').value.trim(),
       category: document.getElementById('mCategory').value.trim(),
       source: document.getElementById('mSource').value,
-      timing: document.getElementById('mTiming').value,
+      timing: document.getElementById('mSource').value === 'Bring from Current House' ? 'Move from Current House' : document.getElementById('mTiming').value,
       priority: document.getElementById('mPriority').value,
       status: document.getElementById('mStatus').value,
       estCost: document.getElementById('mEst').value,
@@ -2498,6 +2501,11 @@ nav.bottom-nav {
   document.getElementById('fabAddBtn').onclick = function() { openModal(null); };
   document.getElementById('closeModalBtn').onclick = closeModal;
   document.getElementById('mLinkUrl').addEventListener('input', syncModalOpenLink);
+  document.getElementById('mSource').addEventListener('change', function() {
+    if (this.value === 'Bring from Current House') {
+      document.getElementById('mTiming').value = 'Move from Current House';
+    }
+  });
   document.getElementById('mCancelBtn').onclick = closeModal;
   document.getElementById('mSaveBtn').onclick = saveModal;
   document.getElementById('mDeleteBtn').onclick = deleteModalItem;
